@@ -1037,7 +1037,7 @@
     renderFeed();
     try{
       await gql("mutation($id:ID!){" + (next ? "addReaction" : "removeReaction") +
-        "(input:{subjectId:$id,content:THUMBSUP}){reaction{content}}}", { id: id });
+        "(input:{subjectId:$id,content:THUMBS_UP}){reaction{content}}}", { id: id });
       save();
     }catch(e){
       p.liked = !next;
