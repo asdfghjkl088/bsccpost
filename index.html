@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>白程 BSCC · 帖子</title>
+<style>
+  :root{
+    --teal:#0fb98a;
+    --teal-deep:#0b8f6a;
+    --teal-soft:rgba(15,185,138,.10);
+    --ink:#16211d;
+    --ink-2:#4a5a54;
+    --ink-3:#8a9a94;
+    --line:#e6ecea;
+    --bg:#f4f7f6;
+    --card:#ffffff;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(16,40,34,.04),0 8px 24px rgba(16,40,34,.06);
+  }
+  [data-theme="dark"]{
+    --ink:#e9f3ef;--ink-2:#a6b7b0;--ink-3:#71847d;--line:#25322d;
+    --bg:#0e1412;--card:#161f1b;
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background-color:var(--bg);background-attachment:fixed;background-size:cover;background-position:center;
+    color:var(--ink);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+    transition:background-color .3s,color .3s;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea{font-family:inherit}
+  .hidden{display:none !important}
+  .view{min-height:100vh}
+
+  #loginView{
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(900px 500px at 15% 0%,rgba(15,185,138,.14),transparent 60%),
+               radial-gradient(700px 420px at 90% 100%,rgba(80,120,255,.10),transparent 55%);
+  }
+  .login-card{
+    width:100%;max-width:410px;background:var(--card);border-radius:24px;padding:36px 30px 24px;
+    box-shadow:0 20px 60px rgba(14,60,48,.14);border:1px solid var(--line);text-align:center;
+  }
+  .brand-mark{
+    width:66px;height:66px;border-radius:20px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,var(--teal),var(--teal-deep));color:#fff;font-weight:800;font-size:20px;
+    box-shadow:0 10px 24px rgba(15,185,138,.32);
+  }
+  .login-card h1{margin:0 0 6px;font-size:21px;letter-spacing:.5px}
+  .login-card .sub{margin:0 0 24px;color:var(--ink-3);font-size:13px}
+  .btn-primary{
+    width:100%;padding:14px;border-radius:13px;font-size:16px;font-weight:600;color:#fff;
+    background:linear-gradient(135deg,var(--teal),var(--teal-deep));
+    box-shadow:0 8px 20px rgba(15,185,138,.28);
+  }
+  .btn-primary:active{transform:scale(.985)}
+  .btn-primary:disabled{opacity:.6}
+  .btn-ghost{width:100%;margin-top:10px;padding:11px;border-radius:12px;font-size:13.5px;color:var(--ink-2);border:1px solid var(--line);background:transparent}
+  .login-tip{margin:18px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.75}
+  .login-foot{margin-top:20px;padding-top:14px;border-top:1px dashed var(--line);font-size:11px;color:var(--ink-3);display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(15,185,138,.25);border-top-color:var(--teal);animation:spin .7s linear infinite;display:inline-block;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .topbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line)}
+  .topbar-inner{max-width:1180px;margin:0 auto;height:58px;padding:0 18px;display:flex;align-items:center;gap:14px}
+  .logo{display:flex;align-items:center;gap:9px;flex-shrink:0}
+  .logo-dot{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--teal),var(--teal-deep));color:#fff;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .logo-txt{font-weight:700;font-size:15px}
+  .logo-txt em{font-style:normal;color:var(--teal-deep)}
+  .top-nav{display:flex;gap:4px;margin-left:6px}
+  .top-nav a{padding:6px 12px;border-radius:9px;font-size:13.5px;color:var(--ink-2);text-decoration:none;cursor:pointer}
+  .top-nav a.on{background:var(--teal-soft);color:var(--teal-deep);font-weight:600}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .icon-btn{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:15px}
+  .icon-btn:hover{background:var(--teal-soft)}
+  .user-chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--teal-soft);border:1px solid var(--line);cursor:pointer}
+  .user-chip span{font-size:13px;font-weight:600}
+  .avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;overflow:hidden;background:linear-gradient(140deg,var(--teal),var(--teal-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .layout{max-width:1180px;margin:0 auto;padding:22px 18px 60px;display:grid;grid-template-columns:196px minmax(0,1fr) 258px;gap:20px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .side{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+  .side-title{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:1px;padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+  .side-list{display:flex;flex-direction:column;padding:4px 8px 12px;gap:2px}
+  .side-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;font-size:13px;color:var(--ink-2);cursor:pointer}
+  .side-item.on{background:var(--teal-soft);color:var(--teal-deep);font-weight:600}
+  .side-item i{font-style:normal;width:16px;text-align:center;font-size:13px}
+  .side-item b{margin-left:auto;font-size:11px;color:var(--ink-3);font-weight:600}
+  .stat-row{display:flex;justify-content:space-between;padding:7px 16px;font-size:12.5px;color:var(--ink-2)}
+  .stat-row b{color:var(--ink);font-weight:700}
+  .about-txt{padding:0 16px 16px;font-size:12.5px;color:var(--ink-3);line-height:1.75}
+
+  .feed{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .composer{padding:14px 16px 12px}
+  .composer-top{display:flex;gap:11px;align-items:flex-start}
+  .composer textarea{flex:1;min-height:58px;max-height:200px;resize:none;border:none;outline:none;font-size:14.5px;line-height:1.7;color:var(--ink);background:transparent;padding-top:3px}
+  .composer textarea::placeholder{color:var(--ink-3)}
+  .title-input{width:100%;border:none;outline:none;background:transparent;font-size:15.5px;font-weight:700;color:var(--ink);padding:10px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .title-input::placeholder{color:var(--ink-3);font-weight:500}
+  .composer-bar{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+  .cat-select{padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font-size:12px;outline:none}
+  .tool{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15.5px;color:var(--ink-2)}
+  .tool:hover{background:var(--teal-soft)}
+  .count{margin-left:auto;font-size:12px;color:var(--ink-3);margin-right:8px}
+  .send{padding:7px 18px;border-radius:10px;font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--teal),var(--teal-deep))}
+  .send:disabled{opacity:.45}
+  .attach-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .attach-item{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .attach-item img{width:100%;height:100%;object-fit:cover;display:block}
+  .attach-item b{position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:17px;text-align:center;font-weight:400}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{padding:6px 13px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+
+  .post{padding:16px 16px 10px}
+  .post-head{display:flex;align-items:center;gap:9px}
+  .post-name{font-size:13.5px;font-weight:700}
+  .post-meta{font-size:11.5px;color:var(--ink-3)}
+  .tag{margin-left:auto;font-size:11px;padding:2px 9px;border-radius:999px;background:var(--teal-soft);color:var(--teal-deep);font-weight:600;white-space:nowrap}
+  .post-title{margin:10px 0 4px;font-size:16px;font-weight:700;line-height:1.5;word-break:break-word}
+  .post-body{margin:4px 0 0;font-size:14px;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+  .post-body .emo{width:26px;height:26px;object-fit:contain;vertical-align:-7px;margin:0 1px}
+  .post-body img{max-width:100%;border-radius:10px;margin:8px 0;display:block}
+  .post-acts{display:flex;gap:4px;margin-top:10px;padding-top:4px}
+  .act{display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:9px;font-size:12.5px;color:var(--ink-3)}
+  .act:hover{background:var(--teal-soft);color:var(--teal-deep)}
+  .act.liked{color:var(--teal-deep);font-weight:600}
+  .skeleton{height:92px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:.6}50%{opacity:.35}}
+  .empty{text-align:center;font-size:13px;color:var(--ink-3);padding:44px 20px}
+  .mobile-nav{display:none}
+
+  #emojiPanel{position:fixed;z-index:150;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(14,60,48,.18);padding:12px;width:296px;max-width:calc(100vw - 24px)}
+  .emoji-tabs{display:flex;gap:6px;margin-bottom:10px}
+  .emoji-tab{padding:5px 11px;border-radius:8px;font-size:12px;color:var(--ink-2);background:var(--teal-soft);font-weight:600}
+  .emoji-tab.on{background:var(--teal);color:#fff}
+  .emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:2px;max-height:172px;overflow-y:auto;overflow-x:hidden}
+  .emoji-grid button{height:32px;border-radius:7px;font-size:18px;display:flex;align-items:center;justify-content:center}
+  .emoji-grid button:hover{background:var(--teal-soft)}
+  .emoji-grid img{width:26px;height:26px;object-fit:contain;display:block}
+  .emoji-foot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .emoji-add{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#fff;padding:6px 10px;border-radius:8px;background:var(--teal-deep)}
+  .emoji-hint{font-size:11px;color:var(--ink-3)}
+
+  #welcomeOverlay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:var(--bg);opacity:1;transition:opacity .55s}
+  #welcomeOverlay.out{opacity:0;pointer-events:none}
+  .welcome-inner{text-align:center;padding:20px}
+  .welcome-ring{width:76px;height:76px;margin:0 auto 26px;border-radius:50%;border:2px solid var(--teal-soft);border-top-color:var(--teal);animation:spin 1s linear infinite}
+  .welcome-txt{font-size:19px;font-weight:700;letter-spacing:.6px;opacity:0;transform:translateY(8px);transition:all .7s cubic-bezier(.2,.7,.3,1)}
+  .welcome-txt.show{opacity:1;transform:translateY(0)}
+  .welcome-txt em{font-style:normal;color:var(--teal-deep)}
+  .welcome-sub{margin-top:10px;font-size:12.5px;color:var(--ink-3);letter-spacing:1px;opacity:0;transition:opacity .7s ease .25s}
+  .welcome-sub.show{opacity:1}
+
+  #toast{position:fixed;left:50%;top:26px;transform:translate(-50%,-16px);background:#1d2b26;color:#fff;font-size:13px;padding:10px 18px;border-radius:11px;box-shadow:0 12px 30px rgba(14,60,48,.24);opacity:0;pointer-events:none;transition:all .28s;z-index:400;max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.warn{background:#c2452f}
+
+  #lightbox{position:fixed;inset:0;background:rgba(12,20,17,.9);z-index:350;display:none;align-items:center;justify-content:center;padding:20px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+
+  #scrim{position:fixed;inset:0;background:rgba(8,16,13,.42);z-index:100;opacity:0;pointer-events:none;transition:opacity .28s}
+  #scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100vw;background:var(--card);border-left:1px solid var(--line);z-index:110;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .34s cubic-bezier(.22,.8,.3,1)}
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);flex-shrink:0}
+  .drawer-head h3{margin:0;font-size:15px;font-weight:700}
+  .drawer-close{margin-left:auto;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:17px}
+  .drawer-close:hover{background:var(--teal-soft)}
+  .drawer-body{flex:1;overflow-y:auto;padding:16px 18px 24px}
+  .drawer-foot{border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+
+  .pf-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 16px}
+  .pf-avatar{width:76px;height:76px;border-radius:50%;overflow:hidden;background:linear-gradient(140deg,var(--teal),var(--teal-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin-bottom:10px}
+  .pf-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .pf-name{font-size:17px;font-weight:700}
+  .pf-id{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .pf-bio{font-size:13px;color:var(--ink-2);margin-top:8px;line-height:1.7}
+  .mini-btn{margin-top:12px;padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--teal-deep);background:var(--teal-soft);border:1px solid var(--line)}
+  .sec-title{font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:1px;margin:20px 0 8px}
+  .row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);margin-bottom:8px;background:transparent;width:100%;text-align:left}
+  .row-txt{flex:1;min-width:0}
+  .row-txt strong{display:block;font-size:13.5px;font-weight:600}
+  .row-txt small{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+  .switch{position:relative;width:42px;height:24px;flex-shrink:0;display:block}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .slider{position:absolute;inset:0;border-radius:999px;background:#cfd9d5;transition:.25s;cursor:pointer}
+  .slider::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.25s}
+  .switch input:checked + .slider{background:var(--teal)}
+  .switch input:checked + .slider::before{transform:translateX(18px)}
+  [data-theme="dark"] .slider{background:#33423c}
+  .seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--teal-soft);flex-shrink:0}
+  .seg button{padding:5px 10px;border-radius:8px;font-size:11.5px;color:var(--ink-2)}
+  .seg button.on{background:var(--card);color:var(--teal-deep);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line)}
+  .swatch.on{border-color:var(--ink)}
+  .cipher-box{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.6;word-break:break-all;color:var(--ink-3);background:var(--teal-soft);border-radius:10px;padding:10px;max-height:120px;overflow:auto}
+
+  #modalScrim{position:fixed;inset:0;background:rgba(8,16,13,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:18px}
+  #modalScrim.on{display:flex}
+  .modal{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:18px;border:1px solid var(--line);box-shadow:0 24px 70px rgba(8,20,16,.3);padding:22px 22px 18px;animation:pop .26s cubic-bezier(.2,.8,.3,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .modal h2{margin:0 0 4px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .modal .m-sub{margin:0 0 16px;font-size:12px;color:var(--ink-3);line-height:1.7}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+  .field input[type=text],.field input[type=password],.field input[type=color],.field textarea{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:13px;outline:none}
+  .field input:focus,.field textarea:focus{border-color:var(--teal)}
+  .field input[type=color]{padding:3px;height:36px;cursor:pointer}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal-actions{display:flex;gap:8px;margin-top:18px}
+  .modal-actions button{flex:1;padding:11px;border-radius:11px;font-size:13.5px;font-weight:600}
+  .btn-line{border:1px solid var(--line);color:var(--ink-2)}
+  .btn-fill{background:linear-gradient(135deg,var(--teal),var(--teal-deep));color:#fff}
+  .btn-danger{background:#c2452f;color:#fff}
+  .modal hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+  .pill-note{font-size:11.5px;color:var(--ink-3);line-height:1.75;margin:6px 0 0}
+  .warn-box{background:rgba(194,69,47,.10);border:1px solid rgba(194,69,47,.3);border-radius:11px;padding:12px;font-size:12.5px;line-height:1.75;color:#b23c28}
+  [data-theme="dark"] .warn-box{color:#ff9b84}
+  .info-box{background:var(--teal-soft);border-radius:11px;padding:12px;font-size:12px;line-height:1.8;color:var(--ink-2)}
+  .info-box code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:5px}
+  [data-theme="dark"] .info-box code{background:rgba(255,255,255,.08)}
+  .bg-preview{height:86px;border-radius:12px;background:var(--teal-soft);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-3);background-size:cover;background-position:center;margin-bottom:8px}
+
+  .cm-item{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .cm-item:last-child{border-bottom:none}
+  .cm-main{flex:1;min-width:0}
+  .cm-top{display:flex;align-items:baseline;gap:8px}
+  .cm-name{font-size:12.5px;font-weight:700}
+  .cm-time{font-size:11px;color:var(--ink-3)}
+  .cm-text{font-size:13.5px;margin-top:3px;white-space:pre-wrap;word-break:break-word}
+  .cm-empty{text-align:center;font-size:12.5px;color:var(--ink-3);padding:30px 0}
+  .quote{background:var(--teal-soft);border-radius:11px;padding:10px 12px;font-size:12.5px;color:var(--ink-2);margin-bottom:14px;max-height:84px;overflow:hidden}
+  .cm-input{flex:1;min-height:38px;max-height:110px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 11px;font-size:13.5px;outline:none;resize:none}
+  .cm-input:focus{border-color:var(--teal)}
+  .cm-send{padding:9px 15px;border-radius:11px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--teal),var(--teal-deep))}
+  .api-badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 8px;border-radius:999px;background:var(--teal-soft);color:var(--teal-deep);font-weight:600}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;padding:12px 12px 76px;gap:12px}
+    .side{display:none}
+    .topbar-inner{height:54px;padding:0 14px;gap:8px}
+    .top-nav{display:none}
+    .logo-txt{font-size:14px}
+    .user-chip{padding:2px;background:none;border:none}
+    .user-chip span{display:none}
+    .avatar{width:32px;height:32px;font-size:12.5px}
+    .mobile-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    .mobile-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--ink-3);padding:5px 0}
+    .mobile-nav button i{font-style:normal;font-size:17px}
+    .mobile-nav button.on{color:var(--teal-deep);font-weight:600}
+    .drawer{width:100%;top:auto;height:88vh;border-left:none;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(102%)}
+    .drawer.open{transform:translateY(0)}
+    .modal{padding:18px 16px 14px;max-height:90vh}
+    .two-col{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<section id="loginView" class="view">
+  <div class="login-card">
+    <div class="brand-mark">BSCC</div>
+    <h1>白程 BSCC · 帖子</h1>
+    <p class="sub">仓库驱动 · 真实数据 · 账号同步</p>
+    <button class="btn-primary" id="btnLogin">使用 GitHub 登录</button>
+    <button class="btn-ghost" id="btnUploadAuth">上传登录文件</button>
+    <button class="btn-ghost" id="btnDemo">离线预览（不登录）</button>
+    <p class="login-tip">登录后头像、昵称、发帖、点赞、回复全部走仓库接口。<br/>令牌只保存在本机，不写入源码。</p>
+    <div class="login-foot"><span>白程 BSCC 工作室</span><span>·</span><span>v3</span></div>
+  </div>
+</section>
+
+<section id="mainView" class="view hidden">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo"><div class="logo-dot">B</div><div class="logo-txt">白程 <em>BSCC</em></div></div>
+      <nav class="top-nav" id="topNav">
+        <a class="on" data-sort="latest">最新</a>
+        <a data-sort="hot">热门</a>
+        <a data-sort="notice">公告</a>
+      </nav>
+      <div class="top-right">
+        <button class="icon-btn" id="btnRefresh" title="刷新">⟳</button>
+        <button class="icon-btn" id="btnDev" title="开发者选项">⚙</button>
+        <button class="icon-btn" id="btnLogout" title="退出登录">⏻</button>
+        <div class="user-chip" id="userChip">
+          <div class="avatar" id="myAvatar">白</div>
+          <span id="myName">白工</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="card">
+        <div class="side-title"><span>版块</span></div>
+        <div class="side-list" id="catList"></div>
+      </div>
+    </aside>
+
+    <div class="feed">
+      <div class="card composer">
+        <input class="title-input" id="postTitle" maxlength="120" placeholder="标题" />
+        <div class="composer-top">
+          <div class="avatar" id="composerAvatar">白</div>
+          <textarea id="composerInput" maxlength="4000" placeholder="写点什么…支持 Markdown、图片与表情"></textarea>
+        </div>
+        <div class="attach-preview hidden" id="attachBox"></div>
+        <div class="composer-bar">
+          <button class="tool" id="btnEmoji" title="表情">🙂</button>
+          <button class="tool" id="btnImage" title="图片">🖼</button>
+          <select class="cat-select" id="postCategory"></select>
+          <span class="count"><span id="charCount">0</span>/4000</span>
+          <button class="send" id="btnSend" disabled>发布</button>
+        </div>
+      </div>
+      <div class="chips" id="chipRow"></div>
+      <div id="postList"></div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <div class="side-title"><span>社区数据</span></div>
+        <div class="stat-row"><span>帖子总数</span><b id="statPosts">—</b></div>
+        <div class="stat-row"><span>24 小时活跃</span><b id="statOnline">—</b></div>
+        <div class="stat-row"><span>接口状态</span><b id="statApi">—</b></div>
+      </div>
+      <div class="card">
+        <div class="side-title"><span>关于</span></div>
+        <div class="about-txt">内容存于 <span id="repoName">asdfghjkl088/BScc-post</span> 的 Discussions，点赞走 reactions，头像来自 GitHub 账号。</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<nav class="mobile-nav hidden" id="mobileNav">
+  <button class="on" data-mob="home"><i>🏠</i><span>首页</span></button>
+  <button data-mob="hot"><i>🔥</i><span>热门</span></button>
+  <button data-mob="post"><i>➕</i><span>发帖</span></button>
+  <button data-mob="refresh"><i>⟳</i><span>刷新</span></button>
+  <button id="mobMe"><i>👤</i><span>我的</span></button>
+</nav>
+
+<div id="scrim"></div>
+
+<aside class="drawer" id="profileDrawer">
+  <div class="drawer-head">
+    <h3>个人资料</h3>
+    <button class="drawer-close" data-close="profile">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="pf-top">
+      <div class="pf-avatar" id="pfAvatar">白</div>
+      <div class="pf-name" id="pfName">白工</div>
+      <div class="pf-id" id="pfId">@—</div>
+      <div class="pf-bio" id="pfBio">—</div>
+      <button class="mini-btn" id="btnChangeAvatar">更换头像</button>
+      <div class="pill-note" style="margin-top:6px">头像由 GitHub 账号提供，需在 GitHub 修改</div>
+    </div>
+
+    <div class="sec-title">账号</div>
+    <button class="row" id="btnEditProfile">
+      <div class="row-txt"><strong>修改昵称与简介</strong><small>写回 GitHub 账号资料</small></div>
+      <span style="color:var(--ink-3)">›</span>
+    </button>
+    <button class="row" id="btnOpenGitHub">
+      <div class="row-txt"><strong>打开我的 GitHub 主页</strong><small>查看账号与仓库</small></div>
+      <span style="color:var(--ink-3)">›</span>
+    </button>
+
+    <div class="sec-title">隐私</div>
+    <div class="row">
+      <div class="row-txt"><strong>允许陌生人查看我</strong><small>默认关闭，开启后他人可见你的资料卡</small></div>
+      <label class="switch"><input type="checkbox" id="swStranger"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-txt"><strong>显示在线状态</strong><small>他人能看到你当前是否在线</small></div>
+      <label class="switch"><input type="checkbox" id="swOnline" checked><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-txt"><strong>回复提醒</strong><small>有人回复我的帖子时提示</small></div>
+      <label class="switch"><input type="checkbox" id="swNotify" checked><span class="slider"></span></label>
+    </div>
+
+    <div class="sec-title">外观</div>
+    <div class="row">
+      <div class="row-txt"><strong>主题</strong><small>可跟随系统自动切换深浅色</small></div>
+      <div class="seg" id="segTheme">
+        <button data-theme-val="auto">跟随系统</button>
+        <button data-theme-val="light">浅色</button>
+        <button data-theme-val="dark">深色</button>
+      </div>
+    </div>
+    <div class="row" style="align-items:flex-start;flex-direction:column;gap:8px">
+      <div class="row-txt"><strong>按钮主色</strong><small>影响按钮与高亮</small></div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="sec-title">其他</div>
+    <button class="row" id="pfDev">
+      <div class="row-txt"><strong>开发者选项</strong><small>令牌、背景、登录文件</small></div>
+      <span style="color:var(--ink-3)">›</span>
+    </button>
+    <button class="row" id="pfLogout">
+      <div class="row-txt"><strong style="color:#c2452f">退出登录</strong><small>本机令牌保留</small></div>
+    </button>
+  </div>
+</aside>
+
+<aside class="drawer" id="commentDrawer">
+  <div class="drawer-head">
+    <h3>回复</h3>
+    <span class="api-badge" id="cmApiBadge">仓库</span>
+    <button class="drawer-close" data-close="comment">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="quote" id="cmQuote"></div>
+    <div id="commentList"></div>
+  </div>
+  <div class="drawer-foot">
+    <textarea class="cm-input" id="cmInput" placeholder="写下你的回复…"></textarea>
+    <button class="cm-send" id="cmSend">发送</button>
+  </div>
+</aside>
+
+<div id="modalScrim">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<div id="modalScrim2" style="position:fixed;inset:0;background:rgba(8,16,13,.55);z-index:210;display:none;align-items:center;justify-content:center;padding:18px">
+  <div class="modal" style="max-width:420px">
+    <h2 style="color:#c2452f">⚠ 导出前请确认</h2>
+    <p class="m-sub">登录文件包含你的身份凭证</p>
+    <div class="warn-box">
+      导出后<strong>千万不要把文件给别人看</strong>，仅限个人使用。<br />
+      文件内含账号令牌与背景图，被他人拿到会直接接管你的账号。<br />
+      请妥善保存，用完及时清理传输记录。
+    </div>
+    <div class="modal-actions">
+      <button class="btn-line" id="exportCancel">取消</button>
+      <button class="btn-danger" id="exportOk">我已了解，继续导出</button>
+    </div>
+  </div>
+</div>
+
+<div id="welcomeOverlay" class="hidden">
+  <div class="welcome-inner">
+    <div class="welcome-ring"></div>
+    <div class="welcome-txt" id="welcomeTxt"></div>
+    <div class="welcome-sub" id="welcomeSub"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="lightbox"><img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" /></div>
+<input type="file" id="filePicker" accept="image/*" multiple hidden />
+<input type="file" id="emojiPicker" accept="image/*" hidden />
+<input type="file" id="bgPicker" accept="image/*" hidden />
+<input type="file" id="authPicker" accept=".bsccauth,.txt,.json" hidden />
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE_KEY = "bscc_v3_store";
+  var FILE_PREFIX = "BSCCLOGINv4|";
+  var SECRET = "bsccfurry824655";
+  var GQL_URL = "https://api.github.com/graphql";
+  var REST_URL = "https://api.github.com";
+
+  var DEFAULT_OWNER = "asdfghjkl088";
+  var DEFAULT_REPO = "BScc-post";
+
+  var EMOJI_SET = ["😀","😄","😁","😆","😂","🤣","😊","🙂","😉","😍","🥰","😘","😜","🤪","😎","🤔","🙄","😴","😭","😤","😡","🥺","😱","🤯","👍","👏","🙏","💪","🎉","✨","🔥","❤️","💔","🌿","🐾","🦊"];
+  var BANNED = ["傻逼","傻b","sb","煞笔","草泥马","去死","滚蛋","废物","fuck","shit","妈的","尼玛"];
+  var ACCENTS = ["#0fb98a","#2f7cf6","#8b5cf6","#ef476f","#f59e0b","#64748b"];
+
+  function defaults(){
+    return {
+      user: { login:"", name:"", avatar:"", bio:"", allowStranger:false, online:true, notify:true },
+      tokenEnc: "",
+      repo: { owner: DEFAULT_OWNER, name: DEFAULT_REPO },
+      serverBase: "",
+      theme: "auto", accent: "#0fb98a", bgColor: "", bgImage: "",
+      customEmojis: [],
+      cats: [], repoId: "", currentCat: "__all", sort: "latest",
+      discussions: [], lastSync: 0, onlineCount: 0, rate: null, demo: false
+    };
+  }
+
+  var state = load() || defaults();
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      var base = defaults();
+      var m = Object.assign(base, d);
+      m.user = Object.assign(base.user, d.user || {});
+      m.repo = Object.assign(base.repo, d.repo || {});
+      return m;
+    }catch(e){ return null; }
+  }
+  function save(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function toast(msg, warn){
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "show" + (warn ? " warn" : "");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.className = ""; }, 2600);
+  }
+  function timeAgo(iso){
+    var d = new Date(iso).getTime();
+    if (isNaN(d)) return "";
+    var diff = Date.now() - d;
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
+    if (diff < 86400000) return Math.floor(diff / 3600000) + " 小时前";
+    if (diff < 604800000) return Math.floor(diff / 86400000) + " 天前";
+    var dt = new Date(d);
+    return dt.getFullYear() + "-" + ("0"+(dt.getMonth()+1)).slice(-2) + "-" + ("0"+dt.getDate()).slice(-2);
+  }
+
+  /* ---------- crypto ---------- */
+  function xorEncode(str){
+    var s = unescape(encodeURIComponent(str));
+    var out = "";
+    for (var i = 0; i < s.length; i++) out += String.fromCharCode(s.charCodeAt(i) ^ 0x5A ^ (SECRET.charCodeAt(i % SECRET.length) & 0x0f));
+    return btoa(out).split("").reverse().join("");
+  }
+  function xorDecode(code){
+    var s = atob(code.split("").reverse().join(""));
+    var out = "";
+    for (var i = 0; i < s.length; i++) out += String.fromCharCode(s.charCodeAt(i) ^ 0x5A ^ (SECRET.charCodeAt(i % SECRET.length) & 0x0f));
+    return decodeURIComponent(escape(out));
+  }
+  function token(){ return state.tokenEnc ? xorDecode(state.tokenEnc) : ""; }
+
+  /* ---------- server mode (OAuth via backend) ---------- */
+  var serverMode = false;
+
+  function srvBase(){
+    return (state.serverBase || "").replace(/\/$/, "");
+  }
+  function srvUrl(p){ return srvBase() + p; }
+
+  async function detectServer(){
+    var base = srvBase();
+    try{
+      var res = await fetch(base + "/health", { credentials: "include" });
+      if (!res.ok) return false;
+      var h = await res.json();
+      return !!h.ok;
+    }catch(e){ return false; }
+  }
+
+  async function serverMe(){
+    try{
+      var res = await fetch(srvUrl("/api/me"), { credentials: "include" });
+      if (res.status !== 200) return null;
+      return await res.json();
+    }catch(e){ return null; }
+  }
+
+  /* ---------- theme ---------- */
+  function shade(hex, amt){
+    var n = parseInt(hex.replace("#",""), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function f(v){ return Math.max(0, Math.min(255, Math.round(v * (1 + amt)))); }
+    return "#" + [f(r), f(g), f(b)].map(function(v){ return ("0" + v.toString(16)).slice(-2); }).join("");
+  }
+  function rgba(hex, a){
+    var n = parseInt(hex.replace("#",""), 16);
+    return "rgba(" + ((n>>16)&255) + "," + ((n>>8)&255) + "," + (n&255) + "," + a + ")";
+  }
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyUI(){
+    var isDark = state.theme === "dark" || (state.theme === "auto" && mq.matches);
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    var root = document.documentElement.style;
+    root.setProperty("--teal", state.accent);
+    root.setProperty("--teal-deep", shade(state.accent, -0.24));
+    root.setProperty("--teal-soft", rgba(state.accent, isDark ? 0.16 : 0.10));
+    var b = document.body;
+    if (state.bgImage){
+      var cover = isDark ? 0.62 : 0.42;
+      b.style.backgroundImage = "linear-gradient(rgba(8,16,13," + cover + "),rgba(8,16,13," + cover + ")),url('" + state.bgImage + "')";
+    } else {
+      b.style.backgroundImage = "none";
+    }
+    b.style.backgroundColor = state.bgColor || "";
+  }
+  mq.addEventListener ? mq.addEventListener("change", function(){ if (state.theme === "auto") applyUI(); }) : mq.addListener(function(){ if (state.theme === "auto") applyUI(); });
+
+  /* ---------- api ---------- */
+  function apiReady(){ return serverMode || !!token(); }
+
+  async function rest(path, options){
+    var opt = options || {};
+    var url = serverMode ? srvUrl("/api/rest" + path) : (REST_URL + path);
+    var headers = serverMode
+      ? Object.assign({ "Accept": "application/vnd.github+json" }, opt.body ? { "Content-Type": "application/json" } : {})
+      : Object.assign({
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer " + token(),
+          "User-Agent": "BSCC-Post-Web"
+        }, opt.body ? { "Content-Type": "application/json" } : {});
+    var res = await fetch(url, {
+      method: opt.method || "GET",
+      headers: headers,
+      credentials: serverMode ? "include" : "omit",
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    });
+    var data = null;
+    try{ data = await res.json(); }catch(e){}
+    if (!res.ok){
+      var msg = (data && data.message) ? data.message : ("HTTP " + res.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  async function gql(query, variables){
+    var url = serverMode ? srvUrl("/api/graphql") : GQL_URL;
+    var headers = serverMode
+      ? { "Content-Type": "application/json" }
+      : { "Content-Type": "application/json", "Authorization": "Bearer " + token() };
+    var res = await fetch(url, {
+      method: "POST",
+      headers: headers,
+      credentials: serverMode ? "include" : "omit",
+      body: JSON.stringify({ query: query, variables: variables || {} })
+    });
+    if (res.status === 401) throw new Error("登录已失效");
+    var data = await res.json();
+    if (data.errors && data.errors.length){
+      throw new Error(data.errors.map(function(e){ return e.message; }).join("; "));
+    }
+    return data.data;
+  }
+
+  var Q_FEED = "query($owner:String!,$name:String!){" +
+    " rateLimit{limit remaining resetAt}" +
+    " repository(owner:$owner,name:$name){ id" +
+    "  discussionCategories(first:20){nodes{id name slug emoji}}" +
+    "  discussions(first:40,orderBy:{field:UPDATED_AT,direction:DESC}){ totalCount" +
+    "   nodes{ id number title body createdAt updatedAt upvoteCount viewerHasReacted" +
+    "    category{name emoji} author{login avatarUrl} comments{totalCount} } } } }";
+
+  async function loadFeed(){
+    if (!apiReady()) return false;
+    var d = await gql(Q_FEED, { owner: state.repo.owner, name: state.repo.name });
+    var repo = d.repository;
+    state.repoId = repo.id;
+    state.rate = d.rateLimit;
+    state.cats = repo.discussionCategories.nodes || [];
+    var nodes = repo.discussions.nodes || [];
+    state.discussions = nodes.map(function(n){
+      return {
+        id: n.id, number: n.number, title: n.title, body: n.body || "",
+        created: n.createdAt, updated: n.updatedAt,
+        upvotes: n.upvoteCount, liked: n.viewerHasReacted,
+        category: (n.category && n.category.name) || "常规",
+        catEmoji: (n.category && n.category.emoji) || "💬",
+        comments: n.comments ? n.comments.totalCount : 0,
+        author: (n.author && n.author.login) || "ghost",
+        avatar: (n.author && n.author.avatarUrl) || ""
+      };
+    });
+    state.totalPosts = repo.discussions.totalCount;
+    state.onlineCount = calcOnline(nodes);
+    state.lastSync = Date.now();
+    state.demo = false;
+    save();
+    return true;
+  }
+
+  function calcOnline(nodes){
+    var cut = Date.now() - 24 * 3600 * 1000;
+    var set = {};
+    nodes.forEach(function(n){
+      if (new Date(n.updatedAt).getTime() >= cut && n.author) set[n.author.login] = 1;
+      if (n.author && new Date(n.updatedAt).getTime() >= cut) set[n.author.login] = 1;
+    });
+    var count = Object.keys(set).length;
+    if (state.user.login) count = Math.max(count, 1);
+    return count;
+  }
+
+  /* ---------- login ---------- */
+  async function doLogin(rawToken){
+    var t = String(rawToken || "").trim();
+    if (!t) throw new Error("请先填写令牌");
+    if (t.length < 20) throw new Error("令牌长度不对");
+    state.tokenEnc = xorEncode(t);
+    var me = await rest("/user");
+    state.user.login = me.login;
+    state.user.name = me.name || me.login;
+    state.user.avatar = me.avatar_url;
+    state.user.bio = me.bio || "";
+    await loadFeed();
+    save();
+    return me;
+  }
+
+  async function silentLogin(){
+    if (!apiReady()) return false;
+    try{
+      var me = await rest("/user");
+      state.user.login = me.login;
+      state.user.name = me.name || me.login;
+      state.user.avatar = me.avatar_url;
+      state.user.bio = me.bio || "";
+      await loadFeed();
+      save();
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function showMain(playAnim, first){
+    $("loginView").classList.add("hidden");
+    $("mainView").classList.remove("hidden");
+    $("mobileNav").classList.remove("hidden");
+    renderAll();
+    if (playAnim) playWelcome(first);
+  }
+
+  function playWelcome(first){
+    var ov = $("welcomeOverlay"), txt = $("welcomeTxt"), sub = $("welcomeSub");
+    ov.classList.remove("hidden", "out");
+    txt.classList.remove("show"); sub.classList.remove("show");
+    txt.innerHTML = first ? "欢迎 <em>" + esc(state.user.name) + "</em> 来到帖子" : "欢迎回来 <em>" + esc(state.user.name) + "</em>";
+    sub.textContent = first ? "WHITE CHENG · BSCC FORUM" : "WELCOME BACK";
+    setTimeout(function(){ txt.classList.add("show"); }, 380);
+    setTimeout(function(){ sub.classList.add("show"); }, 700);
+    setTimeout(function(){ ov.classList.add("out"); }, 2000);
+    setTimeout(function(){ ov.classList.add("hidden"); }, 2600);
+  }
+
+  $("btnLogin").addEventListener("click", async function(){
+    var btn = $("btnLogin");
+    btn.disabled = true;
+    btn.textContent = "检测登录服务…";
+    var hasServer = await detectServer();
+    btn.disabled = false;
+    btn.textContent = "使用 GitHub 登录";
+    if (hasServer){
+      location.href = srvUrl("/login");
+      return;
+    }
+    openTokenModal();
+  });
+  $("btnDemo").addEventListener("click", function(){
+    state.demo = true;
+    state.user.name = "访客";
+    state.user.login = "guest";
+    showMain(true, true);
+    toast("离线预览，操作不会写入仓库");
+  });
+  $("btnUploadAuth").addEventListener("click", function(){ $("authPicker").click(); });
+
+  /* ---------- modal helper ---------- */
+  function openModal(html){
+    $("modalBox").innerHTML = html;
+    $("modalScrim").classList.add("on");
+  }
+  function closeModal(){ $("modalScrim").classList.remove("on"); }
+  $("modalScrim").addEventListener("click", function(e){ if (e.target.id === "modalScrim") closeModal(); });
+
+  function openTokenModal(){
+    openModal(
+      '<h2>🔐 连接仓库</h2>' +
+      '<p class="m-sub">用你自己的 GitHub 账号生成令牌，登录后网页即以你的身份读写仓库。</p>' +
+      '<div class="info-box">' +
+        '1. 点下面的按钮打开令牌创建页（已预勾选权限）<br/>' +
+        '2. 底部点 <code>Generate token</code><br/>' +
+        '3. 复制 <code>ghp_…</code> 开头的令牌，粘贴到这里<br/>' +
+        '所需权限：<code>public_repo</code>、<code>read:user</code>、<code>user</code>' +
+      '</div>' +
+      '<div style="margin-top:12px"><button class="mini-btn" id="btnGenToken" style="margin-top:0">打开 GitHub 令牌创建页 ↗</button></div>' +
+      '<div class="field" style="margin-top:14px"><label>访问令牌</label>' +
+        '<input type="password" id="inpToken" placeholder="ghp_…" autocomplete="off" /></div>' +
+      '<div class="modal-actions"><button class="btn-line" id="tkCancel">取消</button>' +
+        '<button class="btn-fill" id="tkGo">验证并登录</button></div>'
+    );
+    $("btnGenToken").addEventListener("click", function(){
+      window.open("https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Post-Web", "_blank");
+    });
+    $("tkCancel").addEventListener("click", closeModal);
+    $("tkGo").addEventListener("click", async function(){
+      var btn = $("tkGo");
+      btn.disabled = true;
+      btn.textContent = "验证中…";
+      try{
+        await doLogin($("inpToken").value);
+        closeModal();
+        localStorage.setItem("bscc_visited", "1");
+        showMain(true, !localStorage.getItem("bscc_seen_v3"));
+        localStorage.setItem("bscc_seen_v3", "1");
+        toast("已登录：" + state.user.login);
+      }catch(e){
+        toast("登录失败：" + e.message, true);
+        btn.disabled = false;
+        btn.textContent = "验证并登录";
+      }
+    });
+  }
+
+  $("btnLogout").addEventListener("click", logout);
+  $("pfLogout").addEventListener("click", logout);
+  function logout(){
+    closeDrawer();
+    if (serverMode){
+      location.href = srvUrl("/logout");
+      return;
+    }
+    $("mainView").classList.add("hidden");
+    $("mobileNav").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    toast("已退出登录，令牌仍保存在本机");
+  }
+
+  /* ---------- render ---------- */
+  function avatarHtml(name, avatar, cls){
+    var c = cls || "avatar";
+    if (avatar) return '<div class="' + c + '"><img src="' + avatar + '" alt="" /></div>';
+    return '<div class="' + c + '">' + esc(String(name || "?").slice(0,1)) + "</div>";
+  }
+
+  function renderEmojiText(text){
+    var html = esc(text);
+    state.customEmojis.forEach(function(src, i){
+      html = html.split(esc("[em:" + i + "]")).join('<img class="emo" src="' + src + '" alt="" />');
+    });
+    return html;
+  }
+
+  function renderBody(body){
+    var html = renderEmojiText(body || "");
+    html = html.replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g, function(m, url){
+      return '<img src="' + url + '" alt="" />';
+    });
+    html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function(m, txt, url){
+      return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + "</a>";
+    });
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return html;
+  }
+
+  function renderCats(){
+    var list = $("catList");
+    var chips = $("chipRow");
+    var sel = $("postCategory");
+    var all = '<div class="side-item' + (state.currentCat === "__all" ? " on" : "") + '" data-cat="__all"><i>💬</i><span>全部帖子</span><b>' + (state.discussions.length || 0) + "</b></div>";
+    list.innerHTML = all + state.cats.map(function(c){
+      var n = state.discussions.filter(function(d){ return d.category === c.name; }).length;
+      return '<div class="side-item' + (state.currentCat === c.slug ? " on" : "") + '" data-cat="' + esc(c.slug) + '"><i>' + (c.emoji || "💬") + "</i><span>" + esc(c.name) + "</span><b>" + n + "</b></div>";
+    }).join("");
+
+    chips.innerHTML =
+      '<button class="chip' + (state.currentCat === "__all" ? " on" : "") + '" data-cat="__all">全部</button>' +
+      state.cats.map(function(c){
+        return '<button class="chip' + (state.currentCat === c.slug ? " on" : "") + '" data-cat="' + esc(c.slug) + '">' + (c.emoji || "") + " " + esc(c.name) + "</button>";
+      }).join("");
+
+    sel.innerHTML = state.cats.map(function(c){
+      return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>";
+    }).join("");
+
+    list.querySelectorAll("[data-cat]").forEach(function(el){
+      el.addEventListener("click", function(){ state.currentCat = el.dataset.cat; save(); renderCats(); renderFeed(); });
+    });
+    chips.querySelectorAll("[data-cat]").forEach(function(el){
+      el.addEventListener("click", function(){ state.currentCat = el.dataset.cat; save(); renderCats(); renderFeed(); });
+    });
+  }
+
+  function filteredPosts(){
+    var arr = state.discussions.slice();
+    if (state.currentCat !== "__all"){
+      var c = state.cats.find(function(x){ return x.slug === state.currentCat; });
+      if (c) arr = arr.filter(function(d){ return d.category === c.name; });
+    }
+    if (state.sort === "hot") arr.sort(function(a, b){ return b.upvotes - a.upvotes; });
+    if (state.sort === "notice"){
+      arr = arr.filter(function(d){ return /公告|announce/i.test(d.category); });
+    }
+    return arr;
+  }
+
+  function renderFeed(){
+    var box = $("postList");
+    var arr = filteredPosts();
+    if (!state.discussions.length && !state.demo && state.lastSync === 0){
+      box.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      return;
+    }
+    if (!arr.length){
+      box.innerHTML = '<div class="card empty">这个版块还没有帖子，来发第一条吧</div>';
+      return;
+    }
+    box.innerHTML = arr.map(function(p, idx){
+      return '' +
+        '<div class="card post" data-post="' + esc(p.id) + '">' +
+          '<div class="post-head">' +
+            avatarHtml(p.author, p.avatar) +
+            '<div><div class="post-name">' + esc(p.author) + '</div>' +
+            '<div class="post-meta">' + timeAgo(p.updated) + ' · #' + p.number + '</div></div>' +
+            '<div class="tag">' + (p.catEmoji || "") + " " + esc(p.category) + '</div>' +
+          '</div>' +
+          '<div class="post-title">' + esc(p.title) + '</div>' +
+          '<div class="post-body">' + renderBody(p.body.slice(0, 600)) + '</div>' +
+          '<div class="post-acts">' +
+            '<button class="act' + (p.liked ? " liked" : "") + '" data-like="' + esc(p.id) + '">♥ <span>' + p.upvotes + '</span></button>' +
+            '<button class="act" data-cmt="' + esc(p.id) + '">💬 <span>' + p.comments + '</span></button>' +
+            '<button class="act" data-open="' + esc(p.number) + '">↗ <span>仓库</span></button>' +
+          '</div>' +
+        '</div>';
+    }).join("");
+
+    box.querySelectorAll("[data-like]").forEach(function(b){
+      b.addEventListener("click", function(){ toggleLike(b.dataset.like); });
+    });
+    box.querySelectorAll("[data-cmt]").forEach(function(b){
+      b.addEventListener("click", function(){ openComments(b.dataset.cmt); });
+    });
+    box.querySelectorAll("[data-open]").forEach(function(b){
+      b.addEventListener("click", function(){
+        window.open("https://github.com/" + state.repo.owner + "/" + state.repo.name + "/discussions/" + b.dataset.open, "_blank");
+      });
+    });
+    box.querySelectorAll(".post-body img").forEach(function(img){
+      img.addEventListener("click", function(){
+        $("lightboxImg").src = img.src;
+        $("lightbox").classList.add("on");
+      });
+    });
+  }
+
+  function renderStats(){
+    $("statPosts").textContent = state.demo ? state.discussions.length : (state.totalPosts != null ? state.totalPosts : state.discussions.length);
+    $("statOnline").textContent = state.onlineCount || (state.demo ? 1 : 0);
+    var apiLabel = state.demo ? "离线" : (serverMode ? "服务端" : (apiReady() ? "令牌" : "未登录"));
+    if (state.rate) apiLabel += " · " + state.rate.remaining + "/" + state.rate.limit;
+    $("statApi").textContent = apiLabel;
+    $("repoName").textContent = state.repo.owner + "/" + state.repo.name;
+  }
+
+  function renderProfile(){
+    $("pfAvatar").innerHTML = state.user.avatar ? '<img src="' + state.user.avatar + '" alt="" />' : esc((state.user.name || "访").slice(0,1));
+    $("pfName").textContent = state.user.name || "未登录";
+    $("pfId").textContent = "@" + (state.user.login || "—");
+    $("pfBio").textContent = state.user.bio || "这个人很懒，什么都没写";
+    $("swStranger").checked = !!state.user.allowStranger;
+    $("swOnline").checked = !!state.user.online;
+    $("swNotify").checked = !!state.user.notify;
+    document.querySelectorAll("#segTheme button").forEach(function(b){
+      b.classList.toggle("on", b.dataset.themeVal === state.theme);
+    });
+    var sw = $("swatches");
+    if (!sw.dataset.built){
+      sw.innerHTML = ACCENTS.map(function(c){
+        return '<button class="swatch" data-accent="' + c + '" style="background:' + c + '"></button>';
+      }).join("");
+      sw.dataset.built = "1";
+      sw.querySelectorAll("[data-accent]").forEach(function(b){
+        b.addEventListener("click", function(){
+          state.accent = b.dataset.accent; applyUI(); save(); renderProfile();
+        });
+      });
+    }
+    sw.querySelectorAll("[data-accent]").forEach(function(b){
+      b.classList.toggle("on", b.dataset.accent === state.accent);
+    });
+  }
+
+  function renderAll(){
+    var av = state.user.avatar ? '<img src="' + state.user.avatar + '" alt="" />' : esc((state.user.name || "访").slice(0,1));
+    $("myAvatar").innerHTML = av;
+    $("composerAvatar").innerHTML = av;
+    $("myName").textContent = state.user.name || "未登录";
+    renderCats();
+    renderFeed();
+    renderStats();
+    renderProfile();
+  }
+
+  /* ---------- like ---------- */
+  async function toggleLike(id){
+    var p = state.discussions.find(function(x){ return x.id === id; });
+    if (!p) return;
+    if (!apiReady() || state.demo){
+      toast("未登录仓库，点赞不会保存", true);
+      return;
+    }
+    var next = !p.liked;
+    p.liked = next;
+    p.upvotes += next ? 1 : -1;
+    renderFeed();
+    try{
+      await gql("mutation($id:ID!){" + (next ? "addReaction" : "removeReaction") +
+        "(input:{subjectId:$id,content:THUMBSUP}){reaction{content}}}", { id: id });
+      save();
+    }catch(e){
+      p.liked = !next;
+      p.upvotes += next ? -1 : 1;
+      renderFeed();
+      toast("点赞失败：" + e.message, true);
+    }
+  }
+
+  /* ---------- comments ---------- */
+  var currentDiscussion = null;
+
+  async function openComments(id){
+    var p = state.discussions.find(function(x){ return x.id === id; });
+    if (!p) return;
+    currentDiscussion = p;
+    $("cmQuote").innerHTML = "<strong>" + esc(p.title) + "</strong>";
+    $("cmInput").value = "";
+    $("commentList").innerHTML = '<div class="cm-empty"><span class="spin"></span></div>';
+    openDrawer("comment");
+
+    if (!apiReady() || state.demo){
+      $("commentList").innerHTML = '<div class="cm-empty">未登录仓库，无法加载回复</div>';
+      return;
+    }
+    try{
+      var d = await gql("query($id:ID!){node(id:$id){... on Discussion{comments(first:60){nodes{id body createdAt author{login avatarUrl}}}}}}", { id: id });
+      var nodes = (d.node && d.node.comments && d.node.comments.nodes) || [];
+      renderComments(nodes.map(function(c){
+        return {
+          id: c.id, text: c.body, created: c.createdAt,
+          author: (c.author && c.author.login) || "ghost",
+          avatar: (c.author && c.author.avatarUrl) || ""
+        };
+      }));
+    }catch(e){
+      $("commentList").innerHTML = '<div class="cm-empty">加载失败：' + esc(e.message) + "</div>";
+    }
+  }
+
+  function renderComments(list){
+    var box = $("commentList");
+    if (!list || !list.length){
+      box.innerHTML = '<div class="cm-empty">还没有回复，来说第一句吧</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(c){
+      return '<div class="cm-item">' + avatarHtml(c.author, c.avatar) +
+        '<div class="cm-main"><div class="cm-top"><span class="cm-name">' + esc(c.author) +
+        '</span><span class="cm-time">' + timeAgo(c.created) + '</span></div>' +
+        '<div class="cm-text">' + renderEmojiText(c.text) + "</div></div></div>";
+    }).join("");
+  }
+
+  $("cmSend").addEventListener("click", async function(){
+    var text = $("cmInput").value.trim();
+    if (!text || !currentDiscussion) return;
+    var hit = bannedHit(text);
+    if (hit){ toast("检测到不当用语，请修改后再发送", true); return; }
+    if (!apiReady() || state.demo){ toast("未登录仓库，无法发送", true); return; }
+
+    var btn = $("cmSend");
+    btn.disabled = true; btn.textContent = "发送中";
+    try{
+      await gql("mutation($id:ID!,$body:String!){addDiscussionComment(input:{discussionId:$id,body:$body}){comment{id}}}",
+        { id: currentDiscussion.id, body: text });
+      $("cmInput").value = "";
+      currentDiscussion.comments = (currentDiscussion.comments || 0) + 1;
+      toast("回复已发布");
+      await openComments(currentDiscussion.id);
+      renderFeed();
+    }catch(e){
+      toast("发送失败：" + e.message, true);
+    }
+    btn.disabled = false; btn.textContent = "发送";
+  });
+
+  /* ---------- composer ---------- */
+  var input = $("composerInput");
+  var titleInput = $("postTitle");
+  var attachments = [];
+
+  function refreshCounter(){
+    $("charCount").textContent = input.value.length;
+    $("btnSend").disabled = !(input.value.trim() && titleInput.value.trim() || attachments.length);
+  }
+  input.addEventListener("input", refreshCounter);
+  titleInput.addEventListener("input", refreshCounter);
+
+  function bannedHit(text){
+    var flat = text.toLowerCase().replace(/[\s\-_.·,，。!！?？~～*]/g, "");
+    for (var i = 0; i < BANNED.length; i++){
+      if (flat.indexOf(BANNED[i].toLowerCase()) !== -1) return BANNED[i];
+    }
+    return null;
+  }
+
+  $("btnSend").addEventListener("click", async function(){
+    var title = titleInput.value.trim();
+    var body = input.value.trim();
+    if (!title && body) title = body.slice(0, 40);
+    if (!title) { toast("先写个标题", true); return; }
+    var hit = bannedHit(title + " " + body);
+    if (hit){ toast("检测到不当用语，请修改后再发布", true); return; }
+    if (!apiReady() || state.demo){ toast("未登录仓库，无法发布", true); return; }
+
+    var btn = $("btnSend");
+    btn.disabled = true; btn.textContent = "上传中";
+    try{
+      var extra = "";
+      if (attachments.length){
+        var urls = [];
+        for (var i = 0; i < attachments.length; i++){
+          var u = await uploadImage(attachments[i], i);
+          if (u) urls.push(u);
+        }
+        extra = urls.map(function(u){ return "![](" + u + ")"; }).join("\n");
+      }
+      var catId = $("postCategory").value;
+      if (!catId){
+        var general = state.cats.find(function(c){ return /general|ideas|show/i.test(c.slug); }) || state.cats[0];
+        catId = general ? general.id : "";
+      }
+      if (!catId) throw new Error("仓库没有可用的讨论分类");
+
+      await gql("mutation($repoId:ID!,$catId:ID!,$title:String!,$body:String!){" +
+        "createDiscussion(input:{repositoryId:$repoId,categoryId:$catId,title:$title,body:$body}){discussion{id number}}}",
+        { repoId: state.repoId, catId: catId, title: title, body: (body + (extra ? "\n\n" + extra : "")) });
+
+      titleInput.value = ""; input.value = "";
+      attachments = []; $("attachBox").innerHTML = ""; $("attachBox").classList.add("hidden");
+      toast("发布成功");
+      await loadFeed();
+      renderAll();
+    }catch(e){
+      toast("发布失败：" + e.message, true);
+    }
+    btn.disabled = false; btn.textContent = "发布";
+    refreshCounter();
+  });
+
+  async function uploadImage(dataUrl, idx){
+    try{
+      var base64 = dataUrl.split(",")[1];
+      var name = "uploads/" + Date.now() + "-" + idx + ".jpg";
+      var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + name, {
+        method: "PUT",
+        body: { message: "upload image", content: base64 }
+      });
+      return res.content && res.content.download_url;
+    }catch(e){
+      toast("图片上传失败：" + e.message, true);
+      return "";
+    }
+  }
+
+  function compressImage(file, maxSide, quality){
+    return new Promise(function(resolve){
+      var reader = new FileReader();
+      reader.onload = function(e){
+        var img = new Image();
+        img.onload = function(){
+          var w = img.width, h = img.height;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var cv = document.createElement("canvas");
+          cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = function(){ resolve(e.target.result); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function addImage(file){
+    if (file.size > 100 * 1024 * 1024){ toast("文件超过 100 MB 上限", true); return; }
+    compressImage(file, 1600, 0.85).then(function(d){
+      attachments.push(d);
+      renderAttach();
+    });
+  }
+  function renderAttach(){
+    var box = $("attachBox");
+    if (!attachments.length){ box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    box.innerHTML = attachments.map(function(src, i){
+      return '<div class="attach-item"><img src="' + src + '" alt="" /><b data-rm="' + i + '">×</b></div>';
+    }).join("");
+    box.querySelectorAll("[data-rm]").forEach(function(b){
+      b.addEventListener("click", function(){
+        attachments.splice(+b.dataset.rm, 1); renderAttach(); refreshCounter();
+      });
+    });
+    refreshCounter();
+  }
+  $("btnImage").addEventListener("click", function(){ $("filePicker").click(); });
+  $("filePicker").addEventListener("change", function(e){
+    Array.prototype.forEach.call(e.target.files, addImage);
+    e.target.value = "";
+  });
+
+  /* ---------- emoji ---------- */
+  var panel = document.createElement("div");
+  panel.id = "emojiPanel"; panel.className = "hidden";
+  document.body.appendChild(panel);
+  var activeTab = "default";
+
+  function renderEmojiPanel(){
+    var grid = "";
+    if (activeTab === "default"){
+      grid = EMOJI_SET.map(function(e){ return '<button data-emo="' + e + '">' + e + "</button>"; }).join("");
+    } else if (!state.customEmojis.length){
+      grid = '<div style="grid-column:1/-1;font-size:12px;color:var(--ink-3);padding:18px 4px;text-align:center">还没有自定义表情</div>';
+    } else {
+      grid = state.customEmojis.map(function(src, i){
+        return '<button data-cemo="' + i + '"><img src="' + src + '" alt="" /></button>';
+      }).join("");
+    }
+    panel.innerHTML =
+      '<div class="emoji-tabs"><button class="emoji-tab' + (activeTab === "default" ? " on" : "") + '" data-tab="default">黄豆表情</button>' +
+      '<button class="emoji-tab' + (activeTab === "custom" ? " on" : "") + '" data-tab="custom">我的表情</button></div>' +
+      '<div class="emoji-grid">' + grid + '</div>' +
+      '<div class="emoji-foot"><button class="emoji-add" id="emojiAdd">＋ 新建自定义表情</button>' +
+      '<span class="emoji-hint">图片不限格式</span></div>';
+    panel.querySelectorAll("[data-tab]").forEach(function(b){
+      b.addEventListener("click", function(){ activeTab = b.dataset.tab; renderEmojiPanel(); });
+    });
+    panel.querySelectorAll("[data-emo]").forEach(function(b){
+      b.addEventListener("click", function(){ input.value += b.dataset.emo; input.focus(); refreshCounter(); });
+    });
+    panel.querySelectorAll("[data-cemo]").forEach(function(b){
+      b.addEventListener("click", function(){ input.value += "[em:" + b.dataset.cemo + "]"; input.focus(); refreshCounter(); });
+    });
+    $("emojiAdd").addEventListener("click", function(){ $("emojiPicker").click(); });
+  }
+
+  $("btnEmoji").addEventListener("click", function(e){
+    e.stopPropagation();
+    if (!panel.classList.contains("hidden")){ panel.classList.add("hidden"); return; }
+    renderEmojiPanel();
+    panel.classList.remove("hidden");
+    var r = $("btnEmoji").getBoundingClientRect();
+    var top = r.bottom + 8;
+    var left = Math.min(r.left, window.innerWidth - panel.offsetWidth - 12);
+    if (top + panel.offsetHeight > window.innerHeight - 12) top = r.top - panel.offsetHeight - 8;
+    panel.style.top = Math.max(10, top) + "px";
+    panel.style.left = Math.max(12, left) + "px";
+  });
+  panel.addEventListener("click", function(e){ e.stopPropagation(); });
+  document.addEventListener("click", function(){ panel.classList.add("hidden"); });
+
+  $("emojiPicker").addEventListener("change", function(e){
+    var f = e.target.files[0];
+    if (!f) return;
+    compressImage(f, 160, 0.9).then(function(d){
+      state.customEmojis.push(d);
+      activeTab = "custom"; save(); renderEmojiPanel();
+      panel.classList.remove("hidden");
+      toast("自定义表情已添加");
+    });
+    e.target.value = "";
+  });
+
+  /* ---------- drawers ---------- */
+  function openDrawer(which){
+    $("scrim").classList.add("on");
+    $(which === "profile" ? "profileDrawer" : "commentDrawer").classList.add("open");
+  }
+  function closeDrawer(){
+    $("scrim").classList.remove("on");
+    $("profileDrawer").classList.remove("open");
+    $("commentDrawer").classList.remove("open");
+  }
+  $("scrim").addEventListener("click", closeDrawer);
+  document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", closeDrawer); });
+  $("userChip").addEventListener("click", function(){ openDrawer("profile"); });
+  $("mobMe").addEventListener("click", function(){ openDrawer("profile"); });
+
+  /* ---------- profile ---------- */
+  $("swStranger").addEventListener("change", function(e){
+    state.user.allowStranger = e.target.checked; save();
+    toast(e.target.checked ? "已允许陌生人查看" : "已关闭陌生人查看");
+  });
+  $("swOnline").addEventListener("change", function(e){ state.user.online = e.target.checked; save(); });
+  $("swNotify").addEventListener("change", function(e){ state.user.notify = e.target.checked; save(); });
+
+  document.querySelectorAll("#segTheme button").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.theme = b.dataset.themeVal; applyUI(); save(); renderProfile();
+    });
+  });
+
+  $("btnChangeAvatar").addEventListener("click", function(){
+    window.open("https://github.com/settings/profile", "_blank");
+    toast("头像需在 GitHub 设置里更换，网页会自动同步");
+  });
+  $("btnOpenGitHub").addEventListener("click", function(){
+    if (state.user.login) window.open("https://github.com/" + state.user.login, "_blank");
+  });
+
+  $("btnEditProfile").addEventListener("click", function(){
+    openModal(
+      '<h2>修改账号资料</h2><p class="m-sub">会直接写入你的 GitHub 账号</p>' +
+      '<div class="field"><label>显示名称</label><input type="text" id="inpName" value="' + esc(state.user.name) + '" /></div>' +
+      '<div class="field"><label>简介</label><textarea id="inpBio" rows="3">' + esc(state.user.bio) + "</textarea></div>" +
+      '<div class="modal-actions"><button class="btn-line" id="epCancel">取消</button>' +
+      '<button class="btn-fill" id="epSave">保存到 GitHub</button></div>'
+    );
+    $("epCancel").addEventListener("click", closeModal);
+    $("epSave").addEventListener("click", async function(){
+      if (!apiReady()){ toast("未登录", true); return; }
+      var btn = $("epSave");
+      btn.disabled = true; btn.textContent = "保存中";
+      try{
+        var r = await rest("/user", { method: "PATCH", body: { name: $("inpName").value.trim(), bio: $("inpBio").value.trim() } });
+        state.user.name = r.name || state.user.login;
+        state.user.bio = r.bio || "";
+        save(); renderAll(); closeModal();
+        toast("已更新 GitHub 资料");
+      }catch(e){
+        toast("更新失败：" + e.message, true);
+        btn.disabled = false; btn.textContent = "保存到 GitHub";
+      }
+    });
+  });
+
+  /* ---------- dev ---------- */
+  var devBgTemp = null;
+
+  function openDev(){
+    closeDrawer();
+    devBgTemp = state.bgImage || "";
+    openModal(
+      '<h2>⚙ 开发者选项</h2><p class="m-sub">令牌与外观只作用于本机，换设备需导入登录文件</p>' +
+      '<div class="two-col"><div class="field"><label>仓库所有者</label><input type="text" id="inpOwner" value="' + esc(state.repo.owner) + '" /></div>' +
+      '<div class="field"><label>仓库名称</label><input type="text" id="inpRepo" value="' + esc(state.repo.name) + '" /></div></div>' +
+      '<div class="field"><label>登录服务地址（可选）</label><input type="text" id="inpServer" placeholder="留空则同源，如 http://localhost:8787" value="' + esc(state.serverBase || "") + '" /></div>' +
+      '<div class="field"><label>令牌状态</label><input type="text" id="inpTokenMask" value="' + (apiReady() ? "已保存 · 尾号 " + esc(token().slice(-6)) : "未设置") + '" readonly /></div>' +
+      '<div class="two-col"><button class="mini-btn" id="btnChangeToken" style="margin-top:0">更换令牌</button>' +
+      '<button class="mini-btn" id="btnWipeToken" style="margin-top:0;color:#c2452f">清除令牌</button></div>' +
+      '<hr />' +
+      '<div class="field"><label>界面主色</label><input type="color" id="inpAccent" value="' + state.accent + '" /></div>' +
+      '<div class="field"><label>页面背景色</label><input type="color" id="inpBgColor" value="' + (state.bgColor || "#f4f7f6") + '" /></div>' +
+      '<div class="field"><label>背景图片</label><div class="bg-preview" id="bgPreview">未设置背景图</div>' +
+      '<div class="two-col"><button class="mini-btn" id="btnPickBg" style="margin-top:0">选择图片</button>' +
+      '<button class="mini-btn" id="btnClearBg" style="margin-top:0">清除背景</button></div></div>' +
+      '<hr />' +
+      '<p class="pill-note" style="margin-bottom:10px">登录文件会把账号令牌与背景图打包，导出后可换设备登录。</p>' +
+      '<div class="two-col"><button class="mini-btn" id="btnExport" style="margin-top:0;border-color:rgba(194,69,47,.4);color:#c2452f">导出登录文件</button>' +
+      '<button class="mini-btn" id="btnImport" style="margin-top:0">导入登录文件</button></div>' +
+      '<hr />' +
+      '<button class="mini-btn" id="btnDiag" style="margin:0 0 8px">接口诊断</button>' +
+      '<div id="diagBox" class="cipher-box hidden" style="max-height:160px"></div>' +
+      '<div class="modal-actions"><button class="btn-line" id="devCancel">关闭</button>' +
+      '<button class="btn-fill" id="devSave">保存</button></div>'
+    );
+    renderBgPreviewInModal();
+    $("btnChangeToken").addEventListener("click", function(){ closeModal(); openTokenModal(); });
+    $("btnWipeToken").addEventListener("click", function(){
+      state.tokenEnc = ""; save();
+      toast("令牌已清除");
+      closeModal(); logout();
+    });
+    $("btnPickBg").addEventListener("click", function(){ $("bgPicker").click(); });
+    $("btnClearBg").addEventListener("click", function(){ devBgTemp = ""; renderBgPreviewInModal(); });
+    $("devCancel").addEventListener("click", closeModal);
+    $("btnExport").addEventListener("click", function(){ $("modalScrim2").style.display = "flex"; });
+    $("btnImport").addEventListener("click", function(){ $("authPicker").click(); });
+    $("btnDiag").addEventListener("click", async function(){
+      var box = $("diagBox");
+      box.classList.remove("hidden");
+      box.textContent = "检测中…";
+      var lines = [];
+      lines.push("token: " + (apiReady() ? "存在（尾号 " + token().slice(-6) + "）" : "缺失"));
+      try{
+        var me = await rest("/user");
+        lines.push("account: " + me.login + " / " + (me.name || "-"));
+      }catch(e){ lines.push("REST /user 失败: " + e.message); }
+      try{
+        var d = await gql("query{rateLimit{limit remaining resetAt} viewer{login}}", {});
+        lines.push("graphql: OK / viewer=" + d.viewer.login);
+        lines.push("rate: " + d.rateLimit.remaining + "/" + d.rateLimit.limit + " reset " + d.rateLimit.resetAt);
+      }catch(e){ lines.push("graphql 失败: " + e.message); }
+      try{
+        var f = await loadFeed();
+        lines.push("repo: " + state.repo.owner + "/" + state.repo.name + " discussions=" + state.discussions.length + " cats=" + state.cats.length);
+        renderAll();
+      }catch(e){ lines.push("仓库读取失败: " + e.message); }
+      box.textContent = lines.join("\n");
+    });
+    $("devSave").addEventListener("click", async function(){
+      state.repo.owner = $("inpOwner").value.trim() || DEFAULT_OWNER;
+      state.repo.name = $("inpRepo").value.trim() || DEFAULT_REPO;
+      var srv = $("inpServer") ? $("inpServer").value.trim() : "";
+      state.serverBase = srv.replace(/\/$/, "");
+      state.accent = $("inpAccent").value;
+      var bgc = $("inpBgColor").value;
+      state.bgColor = (bgc === "#f4f7f6") ? "" : bgc;
+      state.bgImage = devBgTemp || "";
+      save(); applyUI(); closeModal();
+      toast("已保存");
+      if (apiReady()){
+        try{ await loadFeed(); renderAll(); }catch(e){ toast("刷新失败：" + e.message, true); }
+      }
+    });
+  }
+  function renderBgPreviewInModal(){
+    var el = $("bgPreview");
+    if (!el) return;
+    if (devBgTemp){
+      el.style.backgroundImage = "url('" + devBgTemp + "')";
+      el.textContent = "";
+    } else {
+      el.style.backgroundImage = "none";
+      el.textContent = "未设置背景图";
+    }
+  }
+  $("bgPicker").addEventListener("change", function(e){
+    var f = e.target.files[0];
+    if (!f) return;
+    compressImage(f, 1280, 0.82).then(function(d){
+      devBgTemp = d;
+      renderBgPreviewInModal();
+      toast("背景已加载，保存后生效");
+    });
+    e.target.value = "";
+  });
+
+  $("btnDev").addEventListener("click", openDev);
+  $("pfDev").addEventListener("click", openDev);
+
+  /* ---------- export / import ---------- */
+  function buildAuthFile(){
+    return {
+      v: 4, app: "BSCC", iat: Date.now(),
+      user: { login: state.user.login, name: state.user.name, bio: state.user.bio, avatar: state.user.avatar, allowStranger: state.user.allowStranger },
+      tokenEnc: state.tokenEnc,
+      repo: state.repo,
+      ui: { theme: state.theme, accent: state.accent, bgColor: state.bgColor, bgImage: state.bgImage }
+    };
+  }
+  $("exportCancel").addEventListener("click", function(){ $("modalScrim2").style.display = "none"; });
+  $("exportOk").addEventListener("click", function(){
+    $("modalScrim2").style.display = "none";
+    var code = FILE_PREFIX + xorEncode(JSON.stringify(buildAuthFile()));
+    var blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    var d = new Date();
+    var stamp = d.getFullYear() + ("0"+(d.getMonth()+1)).slice(-2) + ("0"+d.getDate()).slice(-2);
+    a.href = URL.createObjectURL(blob);
+    a.download = "bscc-login-" + stamp + ".bsccauth";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    toast("登录文件已导出，请勿外传");
+  });
+
+  $("authPicker").addEventListener("change", function(e){
+    var f = e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = async function(ev){
+      var raw = String(ev.target.result).trim();
+      try{
+        if (raw.indexOf(FILE_PREFIX) === 0){
+          var json = JSON.parse(xorDecode(raw.slice(FILE_PREFIX.length)));
+          if (!json.user || !json.tokenEnc) throw new Error("文件内容不完整");
+          state.tokenEnc = json.tokenEnc;
+          state.repo = json.repo || state.repo;
+          if (json.ui){
+            state.theme = json.ui.theme || state.theme;
+            state.accent = json.ui.accent || state.accent;
+            state.bgColor = json.ui.bgColor || "";
+            state.bgImage = json.ui.bgImage || "";
+          }
+          applyUI();
+          var ok = await silentLogin();
+          if (!ok) throw new Error("令牌已失效，请重新登录");
+          save();
+          closeModal();
+          showMain(true, false);
+          toast("欢迎回来，" + state.user.name);
+        } else {
+          await doLogin(raw);
+          save(); closeModal();
+          showMain(true, true);
+          toast("已登录：" + state.user.login);
+        }
+      }catch(err){
+        toast("解析失败：" + err.message, true);
+      }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  /* ---------- misc ---------- */
+  $("lightbox").addEventListener("click", function(){ $("lightbox").classList.remove("on"); });
+  $("btnRefresh").addEventListener("click", refresh);
+  async function refresh(){
+    if (!apiReady()){ toast("未登录仓库", true); return; }
+    toast("正在刷新…");
+    try{
+      await loadFeed(); renderAll();
+      toast("已更新 · " + state.discussions.length + " 条帖子");
+    }catch(e){ toast("刷新失败：" + e.message, true); }
+  }
+  $("topNav").addEventListener("click", function(e){
+    var a = e.target.closest("a");
+    if (!a) return;
+    Array.prototype.forEach.call($("topNav").children, function(x){ x.classList.remove("on"); });
+    a.classList.add("on");
+    state.sort = a.dataset.sort;
+    if (state.sort === "notice") state.currentCat = "__all";
+    save(); renderCats(); renderFeed();
+  });
+  $("mobileNav").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b || b.id === "mobMe") return;
+    Array.prototype.forEach.call($("mobileNav").children, function(x){ x.classList.remove("on"); });
+    b.classList.add("on");
+    if (b.dataset.mob === "refresh") refresh();
+    if (b.dataset.mob === "hot"){ state.sort = "hot"; renderFeed(); }
+    if (b.dataset.mob === "home"){ state.sort = "latest"; renderFeed(); }
+    if (b.dataset.mob === "post") titleInput.focus();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape"){ closeDrawer(); closeModal(); $("lightbox").classList.remove("on"); }
+  });
+
+  /* ---------- boot ---------- */
+  applyUI();
+  refreshCounter();
+  renderProfile();
+
+  (async function boot(){
+    var params = new URLSearchParams(location.search);
+    if (params.get("demo") === "1"){
+      state.demo = true;
+      state.user.name = "访客";
+      state.user.login = "guest";
+      state.discussions = [
+        { id:"D1", number:1, title:"欢迎来到白程 BSCC 帖子区", body:"这里是预览数据。正式登录后会显示仓库里的真实讨论。", created:new Date().toISOString(), updated:new Date().toISOString(), upvotes:6, liked:false, category:"公告", catEmoji:"📢", comments:2, author:"青黎", avatar:"" },
+        { id:"D2", number:2, title:"帖子界面改版讨论", body:"版块接入了仓库的讨论分类，点左侧版块即可筛选。", created:new Date().toISOString(), updated:new Date().toISOString(), upvotes:3, liked:false, category:"想法", catEmoji:"💡", comments:0, author:"犽犽", avatar:"" }
+      ];
+      state.cats = [{ id:"c1", name:"公告", slug:"announcements", emoji:"📢" }, { id:"c2", name:"想法", slug:"ideas", emoji:"💡" }];
+      state.onlineCount = 2;
+      showMain(false, false);
+      return;
+    }
+    if (apiReady()){
+      var ok = await silentLogin();
+      if (ok){
+        showMain(false, false);
+        return;
+      }
+      toast("令牌失效，请重新登录", true);
+    }
+    var hasServer = await detectServer();
+    if (hasServer){
+      var me = await serverMe();
+      if (me){
+        serverMode = true;
+        state.user.login = me.login;
+        state.user.name = me.name;
+        state.user.avatar = me.avatar_url;
+        state.user.bio = me.bio || "";
+        try{ await loadFeed(); }catch(e){ toast("读取仓库失败：" + e.message, true); }
+        save();
+        showMain(false, false);
+        return;
+      }
+    }
+    save();
+  })();
+})();
+</script>
+</body>
+</html>
