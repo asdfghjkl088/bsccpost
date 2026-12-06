@@ -482,6 +482,21 @@
   var DEFAULT_OWNER = "asdfghjkl088";
   var DEFAULT_REPO = "BScc-post";
 
+  var EMOJI_MAP = {
+    ":thumbsup:":"👍", ":+1:":"👍", ":thumbsdown:":"👎", ":-1:":"👎",
+    ":laughing:":"😄", ":smile:":"😄", ":tada:":"🎉", ":confused:":"😕",
+    ":heart:":"❤️", ":rocket:":"🚀", ":eyes:":"👀", ":raised_hands:":"🙌",
+    ":wave:":"👋", ":bulb:":"💡", ":mega:":"📢", ":speech_balloon:":"💬",
+    ":book:":"📖", ":question:":"❓", ":warning:":"⚠️", ":sparkles:":"✨",
+    ":fire:":"🔥", ":star:":"⭐", ":zap:":"⚡", ":gift:":"🎁"
+  };
+  function emoChar(v){
+    if (!v) return "";
+    var s = String(v);
+    if (s.charAt(0) === ":" && s.charAt(s.length - 1) === ":") return EMOJI_MAP[s] || "💬";
+    return s;
+  }
+
   var EMOJI_SET = ["😀","😄","😁","😆","😂","🤣","😊","🙂","😉","😍","🥰","😘","😜","🤪","😎","🤔","🙄","😴","😭","😤","😡","🥺","😱","🤯","👍","👏","🙏","💪","🎉","✨","🔥","❤️","💔","🌿","🐾","🦊"];
   var BANNED = ["傻逼","傻b","sb","煞笔","草泥马","去死","滚蛋","废物","fuck","shit","妈的","尼玛"];
   var ACCENTS = ["#0fb98a","#2f7cf6","#8b5cf6","#ef476f","#f59e0b","#64748b"];
@@ -674,7 +689,9 @@
     var repo = d.repository;
     state.repoId = repo.id;
     state.rate = d.rateLimit;
-    state.cats = repo.discussionCategories.nodes || [];
+    state.cats = (repo.discussionCategories.nodes || []).map(function(c){
+      return { id: c.id, name: c.name, slug: c.slug, emoji: emoChar(c.emoji) };
+    });
     var nodes = repo.discussions.nodes || [];
     state.discussions = nodes.map(function(n){
       return {
@@ -682,7 +699,7 @@
         created: n.createdAt, updated: n.updatedAt,
         upvotes: n.upvoteCount || 0, liked: !!(n.reactionGroups && n.reactionGroups.viewerHasReacted),
         category: (n.category && n.category.name) || "常规",
-        catEmoji: (n.category && n.category.emoji) || "💬",
+        catEmoji: emoChar(n.category && n.category.emoji) || "💬",
         comments: n.comments ? n.comments.totalCount : 0,
         author: (n.author && n.author.login) || "ghost",
         avatar: (n.author && n.author.avatarUrl) || ""
