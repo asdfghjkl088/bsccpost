@@ -852,7 +852,7 @@
         '<button class="btn-fill" id="tkGo">验证并登录</button></div>'
     );
     $("btnGenToken").addEventListener("click", function(){
-      window.open("https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Post-Web", "_blank");
+      window.open("https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Login", "_blank");
     });
     $("tkCancel").addEventListener("click", closeModal);
     $("tkGo").addEventListener("click", async function(){
@@ -1605,6 +1605,10 @@
   renderProfile();
 
   (async function boot(){
+    if (state.repo && String(state.repo.name || "").toLowerCase().replace(/[-_]/g, "") === "bsccpost" && state.repo.name !== DEFAULT_REPO){
+      state.repo.name = DEFAULT_REPO;
+      save();
+    }
     var auth = takeAuthFragment();
     if (auth && auth.error){
       toast(auth.error === "cancelled" ? "你取消了授权" : "授权失败，请重试或改用登录文件", true);
