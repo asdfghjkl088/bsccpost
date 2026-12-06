@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/login", "destination": "/api/oauth?action=login" },
+    { "source": "/callback", "destination": "/api/oauth?action=callback" },
+    { "source": "/health", "destination": "/api/oauth?action=health" }
+  ]
+}
