@@ -263,6 +263,11 @@
     .modal{padding:18px 16px 14px;max-height:90vh}
     .two-col{grid-template-columns:1fr}
   }
+.guide-shot{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0d1117}
+  .guide-shot img{display:block;width:100%;height:auto}
+  .guide-cap{font-size:12px;line-height:1.5;padding:8px 10px;color:var(--ink-2);background:var(--card);font-weight:600}
+  .warn-box{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff1ef;color:#a5321f;font-size:13px;line-height:1.6;font-weight:600}
+  html[data-theme="dark"] .warn-box{background:#3a1a14;color:#ffb3a0}
 </style>
 </head>
 <body>
@@ -273,6 +278,7 @@
     <h1>白程 BSCC · 帖子</h1>
     <p class="sub">仓库驱动 · 真实数据 · 账号同步</p>
     <button class="btn-primary" id="btnLogin">使用 GitHub 授权登录</button>
+    <button class="btn-ghost" id="btnSignupTop">没有 GitHub 账号？先去注册</button>
     <button class="btn-ghost" id="btnUploadAuth">上传登录文件</button>
     <button class="btn-ghost" id="btnDemo">离线预览（不登录）</button>
     <p class="login-tip">点一下就跳 GitHub 授权页，同意后自动回到论坛并登录。<br/>也可以用之前导出的登录文件直接登录。</p>
@@ -832,28 +838,59 @@
     $("modalBox").innerHTML = html;
     $("modalScrim").classList.add("on");
   }
-  function closeModal(){ $("modalScrim").classList.remove("on"); }
+  function closeModal(){ $("modalScrim").classList.remove("on"); stopVoice(); }
   $("modalScrim").addEventListener("click", function(e){ if (e.target.id === "modalScrim") closeModal(); });
+
+  var TOKEN_LINK = "https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Login";
+  var GUIDE_VOICE = "第一次登录，先点打开令牌创建页，权限已经帮你勾好了。然后看第一张图，把过期时间改成永久，也就是 No expiration。接着往下滑到最底下，看第二张图，点绿色的 Generate token。生成以后复制 ghp 开头的那一串，粘回来点验证并登录，就完成了。";
+
+  function speakGuide(){
+    try{
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(GUIDE_VOICE);
+      u.lang = "zh-CN";
+      u.rate = 0.92;
+      u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function stopVoice(){
+    try{ if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }catch(e){}
+  }
 
   function openTokenModal(){
     openModal(
-      '<h2>🔐 连接仓库</h2>' +
-      '<p class="m-sub">用你自己的 GitHub 账号生成令牌，登录后网页即以你的身份读写仓库。</p>' +
-      '<div class="info-box">' +
-        '1. 点下面的按钮打开令牌创建页（已预勾选权限）<br/>' +
-        '2. 底部点 <code>Generate token</code><br/>' +
-        '3. 复制 <code>ghp_…</code> 开头的令牌，粘贴到这里<br/>' +
-        '所需权限：<code>public_repo</code>、<code>read:user</code>、<code>user</code>' +
+      '<h2>🔐 连接仓库账号</h2>' +
+      '<p class="m-sub">按自己的情况选一条，看完就能登录。</p>' +
+      '<div class="info-box"><b>① 还没有 GitHub 账号</b><br/>先免费注册一个，注册完回到这里再建令牌。</div>' +
+      '<div style="margin-top:10px"><button class="mini-btn" id="btnSignup" style="margin-top:0">去注册 GitHub 账号 ↗</button></div>' +
+      '<div class="info-box" style="margin-top:14px"><b>② 已经有账号，直接建令牌</b><br/>' +
+        '打开链接后权限已经帮你勾好了，只做两件事：<br/>' +
+        '1. 过期时间选 <b>No expiration</b>（第 1 张图）<br/>' +
+        '2. 滑到最底下点 <b>Generate token</b>（第 2 张图）<br/>' +
+        '最后把 <b>ghp_</b> 开头那一串复制回来。' +
       '</div>' +
-      '<div style="margin-top:12px"><button class="mini-btn" id="btnGenToken" style="margin-top:0">打开 GitHub 令牌创建页 ↗</button></div>' +
-      '<div class="field" style="margin-top:14px"><label>访问令牌</label>' +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="mini-btn" id="btnGenToken" style="margin-top:0">打开令牌创建页 ↗</button>' +
+        '<button class="mini-btn" id="btnVoice" style="margin-top:0">🔊 语音讲解</button>' +
+      '</div>' +
+      '<div class="guide-shot"><img src="assets/token-step1.png" alt="step1" /><div class="guide-cap">第 1 张：Expiration 下拉里选 No expiration（永不过期）</div></div>' +
+      '<div class="guide-shot"><img src="assets/token-step2.png" alt="step2" /><div class="guide-cap">第 2 张：滑到最底下，点绿色的 Generate token</div></div>' +
+      '<div class="warn-box">⚠️ 这串令牌等于你账号的钥匙，不要发给任何人，也不要贴到群里。生成页关掉就再也看不到，务必先复制。</div>' +
+      '<div class="field" style="margin-top:14px"><label>把令牌粘贴到这里</label>' +
         '<input type="password" id="inpToken" placeholder="ghp_…" autocomplete="off" /></div>' +
       '<div class="modal-actions"><button class="btn-line" id="tkCancel">取消</button>' +
         '<button class="btn-fill" id="tkGo">验证并登录</button></div>'
     );
-    $("btnGenToken").addEventListener("click", function(){
-      window.open("https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Login", "_blank");
+    $("btnSignup").addEventListener("click", function(){
+      window.open("https://github.com/signup", "_blank");
     });
+    $("btnGenToken").addEventListener("click", function(){
+      window.open(TOKEN_LINK, "_blank");
+    });
+    $("btnVoice").addEventListener("click", speakGuide);
+    speakGuide();
     $("tkCancel").addEventListener("click", closeModal);
     $("tkGo").addEventListener("click", async function(){
       var btn = $("tkGo");
@@ -873,6 +910,10 @@
       }
     });
   }
+
+  $("btnSignupTop").addEventListener("click", function(){
+    window.open("https://github.com/signup", "_blank");
+  });
 
   $("btnLogout").addEventListener("click", logout);
   $("pfLogout").addEventListener("click", logout);
