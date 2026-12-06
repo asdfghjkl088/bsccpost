@@ -272,11 +272,11 @@
     <div class="brand-mark">BSCC</div>
     <h1>白程 BSCC · 帖子</h1>
     <p class="sub">仓库驱动 · 真实数据 · 账号同步</p>
-    <button class="btn-primary" id="btnLogin">使用 GitHub 登录</button>
+    <button class="btn-primary" id="btnLogin">使用 GitHub 授权登录</button>
     <button class="btn-ghost" id="btnUploadAuth">上传登录文件</button>
     <button class="btn-ghost" id="btnDemo">离线预览（不登录）</button>
-    <p class="login-tip">登录后头像、昵称、发帖、点赞、回复全部走仓库接口。<br/>令牌只保存在本机，不写入源码。</p>
-    <div class="login-foot"><span>白程 BSCC 工作室</span><span>·</span><span>v3</span></div>
+    <p class="login-tip">点一下就跳 GitHub 授权页，同意后自动回到论坛并登录。<br/>也可以用之前导出的登录文件直接登录。</p>
+    <div class="login-foot"><span>白程 BSCC 工作室</span><span>·</span><span>v4</span></div>
   </div>
 </section>
 
@@ -480,7 +480,8 @@
   var REST_URL = "https://api.github.com";
 
   var DEFAULT_OWNER = "asdfghjkl088";
-  var DEFAULT_REPO = "BScc-post";
+  var DEFAULT_REPO = "bsccpost";
+  var OAUTH_BASE = "";
 
   var EMOJI_MAP = {
     ":thumbsup:":"👍", ":+1:":"👍", ":thumbsdown:":"👎", ":-1:":"👎",
@@ -576,9 +577,32 @@
   var serverMode = false;
 
   function srvBase(){
-    return (state.serverBase || "").replace(/\/$/, "");
+    var b = String(state.serverBase || "").trim();
+    if (!b) b = OAUTH_BASE;
+    return b.replace(/\/$/, "");
   }
   function srvUrl(p){ return srvBase() + p; }
+
+  function oauthStart(){
+    var base = srvBase();
+    if (!base) return false;
+    var back = location.origin + location.pathname;
+    location.href = base + "/login?redirect=" + encodeURIComponent(back);
+    return true;
+  }
+
+  function takeAuthFragment(){
+    var h = String(location.hash || "");
+    if (!h) return null;
+    var m = h.match(/[#&]bscc_auth=([^&]+)/);
+    var er = h.match(/[#&]bscc_error=([^&]+)/);
+    if (!m && !er) return null;
+    try{
+      history.replaceState(null, "", location.pathname + location.search);
+    }catch(e){}
+    if (er) return { error: decodeURIComponent(er[1]) };
+    return { token: decodeURIComponent(m[1]) };
+  }
 
   async function detectServer(){
     var base = srvBase();
@@ -777,13 +801,19 @@
 
   $("btnLogin").addEventListener("click", async function(){
     var btn = $("btnLogin");
+    if (srvBase()){
+      btn.disabled = true;
+      btn.textContent = "正在前往 GitHub 授权…";
+      oauthStart();
+      return;
+    }
     btn.disabled = true;
-    btn.textContent = "检测登录服务…";
+    btn.textContent = "检测授权服务…";
     var hasServer = await detectServer();
     btn.disabled = false;
-    btn.textContent = "使用 GitHub 登录";
-    if (hasServer){
-      location.href = srvUrl("/login");
+    btn.textContent = "使用 GitHub 授权登录";
+    if (hasServer && srvBase()){
+      oauthStart();
       return;
     }
     openTokenModal();
@@ -1376,7 +1406,7 @@
       '<h2>⚙ 开发者选项</h2><p class="m-sub">令牌与外观只作用于本机，换设备需导入登录文件</p>' +
       '<div class="two-col"><div class="field"><label>仓库所有者</label><input type="text" id="inpOwner" value="' + esc(state.repo.owner) + '" /></div>' +
       '<div class="field"><label>仓库名称</label><input type="text" id="inpRepo" value="' + esc(state.repo.name) + '" /></div></div>' +
-      '<div class="field"><label>登录服务地址（可选）</label><input type="text" id="inpServer" placeholder="留空则同源，如 http://localhost:8787" value="' + esc(state.serverBase || "") + '" /></div>' +
+      '<div class="field"><label>授权登录服务地址</label><input type="text" id="inpServer" placeholder="如 https://bscc-oauth.你的子域.workers.dev" value="' + esc(state.serverBase || "") + '" /></div>' +
       '<div class="field"><label>令牌状态</label><input type="text" id="inpTokenMask" value="' + (apiReady() ? "已保存 · 尾号 " + esc(token().slice(-6)) : "未设置") + '" readonly /></div>' +
       '<div class="two-col"><button class="mini-btn" id="btnChangeToken" style="margin-top:0">更换令牌</button>' +
       '<button class="mini-btn" id="btnWipeToken" style="margin-top:0;color:#c2452f">清除令牌</button></div>' +
@@ -1575,7 +1605,27 @@
   renderProfile();
 
   (async function boot(){
+    var auth = takeAuthFragment();
+    if (auth && auth.error){
+      toast(auth.error === "cancelled" ? "你取消了授权" : "授权失败，请重试或改用登录文件", true);
+    }
+    if (auth && auth.token){
+      try{
+        await doLogin(auth.token);
+        localStorage.setItem("bscc_visited", "1");
+        showMain(true, !localStorage.getItem("bscc_seen_v3"));
+        localStorage.setItem("bscc_seen_v3", "1");
+        toast("授权成功，已登录：" + state.user.login);
+        return;
+      }catch(e){
+        toast("授权登录失败：" + e.message, true);
+      }
+    }
     var params = new URLSearchParams(location.search);
+    if (params.get("server")){
+      state.serverBase = params.get("server");
+      save();
+    }
     if (params.get("demo") === "1"){
       state.demo = true;
       state.user.name = "访客";
