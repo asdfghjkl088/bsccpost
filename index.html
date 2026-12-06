@@ -665,7 +665,7 @@
     " repository(owner:$owner,name:$name){ id" +
     "  discussionCategories(first:20){nodes{id name slug emoji}}" +
     "  discussions(first:40,orderBy:{field:UPDATED_AT,direction:DESC}){ totalCount" +
-    "   nodes{ id number title body createdAt updatedAt upvoteCount viewerHasReacted" +
+    "   nodes{ id number title body createdAt updatedAt upvoteCount reactionGroups{viewerHasReacted}" +
     "    category{name emoji} author{login avatarUrl} comments{totalCount} } } } }";
 
   async function loadFeed(){
@@ -680,7 +680,7 @@
       return {
         id: n.id, number: n.number, title: n.title, body: n.body || "",
         created: n.createdAt, updated: n.updatedAt,
-        upvotes: n.upvoteCount, liked: n.viewerHasReacted,
+        upvotes: n.upvoteCount || 0, liked: !!(n.reactionGroups && n.reactionGroups.viewerHasReacted),
         category: (n.category && n.category.name) || "常规",
         catEmoji: (n.category && n.category.emoji) || "💬",
         comments: n.comments ? n.comments.totalCount : 0,
