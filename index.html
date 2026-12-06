@@ -842,6 +842,10 @@
   $("modalScrim").addEventListener("click", function(e){ if (e.target.id === "modalScrim") closeModal(); });
 
   var TOKEN_LINK = "https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=BSCC-Login";
+  function buildTokenLink(){
+    var tag = "BSCC-Login-" + Math.random().toString(36).slice(2,6).toUpperCase();
+    return "https://github.com/settings/tokens/new?scopes=public_repo,read:user,user&description=" + encodeURIComponent(tag);
+  }
   var GUIDE_VOICE = "第一次登录，先点打开令牌创建页，权限已经帮你勾好了。然后看第一张图，把过期时间改成永久，也就是 No expiration。接着往下滑到最底下，看第二张图，点绿色的 Generate token。生成以后复制 ghp 开头的那一串，粘回来点验证并登录，就完成了。";
 
   function speakGuide(){
@@ -887,7 +891,7 @@
       window.open("https://github.com/signup", "_blank");
     });
     $("btnGenToken").addEventListener("click", function(){
-      window.open(TOKEN_LINK, "_blank");
+      window.open(buildTokenLink(), "_blank");
     });
     $("btnVoice").addEventListener("click", speakGuide);
     speakGuide();
