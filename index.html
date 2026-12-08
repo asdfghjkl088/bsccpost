@@ -304,7 +304,7 @@
   #lbClose:active{background:rgba(24,224,176,.22)}
   #lbHint{
     position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:50%;transform:translateX(-50%);
-    font:11px/1 var(--mono);letter-spacing:.14em;color:#6f8c98;z-index:2;
+    font:11px/1 var(--mono);letter-spacing:.14em;color:#6f8c98;z-index:2;white-space:nowrap;
     padding:7px 12px;border:1px solid rgba(24,224,176,.18);border-radius:4px;background:rgba(6,12,15,.8);
     transition:opacity .5s ease;pointer-events:none
   }
@@ -720,7 +720,7 @@
 </div>
 
 <div id="toast"></div>
-<div id="lightbox"><button id="lbClose" aria-label="关闭">×</button><div id="lbStage"><img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" draggable="false" /></div><div id="lbHint">双指放大 · 点右上角 × 关闭</div></div>
+<div id="lightbox"><button id="lbClose" aria-label="关闭">×</button><div id="lbStage"><img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" draggable="false" /></div><div id="lbHint">双指放大 · 点 × 关闭</div></div>
 <div id="muteBar">禁言中 <b id="muteLeft">5:00</b></div>
 <input type="file" id="filePicker" accept="image/*" multiple hidden />
 <input type="file" id="emojiPicker" accept="image/*" hidden />
