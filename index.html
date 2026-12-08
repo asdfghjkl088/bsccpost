@@ -12,21 +12,21 @@
     --ink:#0a171c;
     --ink-2:#3b525a;
     --ink-3:#7b9299;
-    --line:#ccd9df;
-    --bg:#edf2f4;
-    --card:#fbfdfe;
+    --line:#c2d2d9;
+    --bg:#e9eff2;
+    --card:#ffffff;
     --radius:3px;
     --shadow:none;
     --cut:14px;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-    --grid:rgba(12,90,80,.055);
-    --edge:rgba(10,60,50,.10);
+    --grid:rgba(10,80,70,.085);
+    --edge:rgba(10,60,50,.16);
   }
   [data-theme="dark"]{
-    --ink:#dcf0ea;--ink-2:#93aca7;--ink-3:#5c7370;--line:#182a2e;
-    --bg:#05090c;--card:#0a1015;
-    --grid:rgba(24,224,176,.052);
-    --edge:rgba(24,224,176,.14);
+    --ink:#e2f6f0;--ink-2:#a9c2bc;--ink-3:#6f8580;--line:#1b2f33;
+    --bg:#05090c;--card:#0f1a20;
+    --grid:rgba(24,224,176,.075);
+    --edge:rgba(24,224,176,.30);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
@@ -110,6 +110,7 @@
   .spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--teal-soft);border-top-color:var(--teal);animation:spin .7s linear infinite;display:inline-block;vertical-align:-2px}
 
   .topbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--edge);backdrop-filter:blur(12px)}
+  .topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--teal),transparent);opacity:.45}
   .topbar::after{
     content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
     background:linear-gradient(90deg,transparent,var(--teal),transparent);opacity:.55;
@@ -156,6 +157,7 @@
   .layout{max-width:1180px;margin:0 auto;padding:22px 18px 60px;display:grid;grid-template-columns:192px minmax(0,1fr) 254px;gap:18px;align-items:start}
   .card{
     position:relative;background:var(--card);border:1px solid var(--edge);
+    box-shadow:inset 0 1px 0 rgba(24,224,176,.08),0 0 0 1px rgba(24,224,176,.05);
     clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
   }
   .side{position:sticky;top:78px;display:flex;flex-direction:column;gap:12px}
@@ -448,6 +450,27 @@
     .post{padding:13px 13px 6px}
     .post-body{max-height:300px}
   }
+  /* ---- HUD 细节 ---- */
+  [data-theme="dark"] .topbar{background:rgba(8,13,17,.9)}
+  [data-theme="light"] .topbar{background:rgba(255,255,255,.9)}
+  .card::before{
+    content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;
+    border-top:1px solid var(--teal);border-right:1px solid var(--teal);
+    opacity:.55;pointer-events:none;
+  }
+  .post{overflow:hidden}
+  .post::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
+    background:linear-gradient(180deg,var(--teal),transparent 68%);
+    opacity:0;transition:opacity .22s;pointer-events:none;
+  }
+  .post:hover::after{opacity:.85}
+  .tag{box-shadow:0 0 14px var(--teal-soft)}
+  .post-body{font-size:14.5px}
+  .composer textarea::placeholder{color:var(--ink-3);opacity:.95}
+  .logo-dot{box-shadow:0 0 16px var(--teal-soft)}
+  .side-item.on{box-shadow:inset 2px 0 12px -6px var(--teal)}
+
 </style>
 </head>
 <body>
@@ -746,7 +769,7 @@
       tokenEnc: "",
       repo: { owner: DEFAULT_OWNER, name: DEFAULT_REPO },
       serverBase: "",
-      theme: "auto", accent: "#0fb98a", bgColor: "", bgImage: "",
+      theme: "dark", accent: "#18e0b0", bgColor: "", bgImage: "",
       customEmojis: [],
       cats: [], repoId: "", currentCat: "__all", sort: "latest",
       discussions: [], lastSync: 0, onlineCount: 0, rate: null, demo: false
@@ -884,7 +907,7 @@
       var cover = isDark ? 0.62 : 0.42;
       b.style.backgroundImage = "linear-gradient(rgba(8,16,13," + cover + "),rgba(8,16,13," + cover + ")),url('" + state.bgImage + "')";
     } else {
-      b.style.backgroundImage = "none";
+      b.style.backgroundImage = "";
     }
     b.style.backgroundColor = state.bgColor || "";
   }
@@ -1120,8 +1143,12 @@
       toast("这个浏览器不支持语音朗读，换个浏览器试试", true);
       return false;
     }
-    stopVoice();
-    var my = ++voiceToken;
+    voiceToken++;
+    var my = voiceToken;
+    voiceBusy = false;
+    try{
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
+    }catch(e){}
     var chunks = splitForSpeech(text, 52);
     if (!chunks.length) return false;
     var idx = 0;
@@ -1139,9 +1166,22 @@
       u.rate = 0.95;
       u.pitch = 1;
       u.volume = 1;
-      u.onend = function(){ if (my === voiceToken) speakNext(); };
+      u.onend = function(){
+        if (my !== voiceToken) return;
+        setTimeout(speakNext, 40);
+      };
       u.onerror = function(){ if (my === voiceToken){ voiceBusy = false; } };
       try{ window.speechSynthesis.speak(u); }catch(e){ voiceBusy = false; }
+      if (idx === 1){
+        setTimeout(function(){
+          if (my !== voiceToken) return;
+          try{
+            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending){
+              toast("没听到声音？手机请先关掉静音键、把媒体音量调大", true);
+            }
+          }catch(e){}
+        }, 1500);
+      }
     }
     try{
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -2169,20 +2209,26 @@
     save(); renderCats(); renderFeed();
   });
   $("mobileNav").addEventListener("click", function(e){
-    var b = e.target.closest("button");
+    var b = e.target.closest ? e.target.closest("button") : null;
     if (!b || b.id === "mobMe") return;
+    var act = b.dataset.mob;
+    if (act === "post"){ openComposer(); return; }
+    if (act === "refresh"){ refresh(); return; }
     Array.prototype.forEach.call($("mobileNav").children, function(x){ x.classList.remove("on"); });
     b.classList.add("on");
-    if (b.dataset.mob === "refresh") refresh();
-    if (b.dataset.mob === "hot"){ state.sort = "hot"; renderFeed(); }
-    if (b.dataset.mob === "home"){ state.sort = "latest"; renderFeed(); }
-    if (b.dataset.mob === "post") openComposer();
+    if (act === "hot"){ state.sort = "hot"; renderFeed(); }
+    if (act === "home"){ state.sort = "latest"; renderFeed(); }
   });
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape"){ closeDrawer(); closeModal(); $("lightbox").classList.remove("on"); }
   });
 
   /* ---------- boot ---------- */
+  if (state.appVer !== APP_VERSION){
+    if (!state.appVer && state.theme === "auto") state.theme = "dark";
+    state.appVer = APP_VERSION;
+    save();
+  }
   applyUI();
   refreshCounter();
   renderProfile();
