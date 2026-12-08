@@ -456,6 +456,19 @@
   .guest-bar .gb-txt span{font-size:11px;color:var(--ink-3)}
   .guest-bar .mini-btn{margin-top:0}
 
+  .av-wrap{position:relative;display:inline-flex;flex-shrink:0;line-height:0}
+  .av-wrap .v-dot{
+    position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;
+    background:#2f81f7;border:2px solid var(--card);color:#fff;font-size:8px;font-style:normal;
+    display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 8px rgba(47,129,247,.55);
+  }
+  .v-badge{
+    display:inline-block;width:13px;height:13px;border-radius:50%;background:#2f81f7;color:#fff;
+    font-size:9px;line-height:13px;text-align:center;margin-left:4px;vertical-align:1px;
+    box-shadow:0 0 8px rgba(47,129,247,.55);
+  }
+  body.guest-mode #btnDev,body.guest-mode #btnLogout{display:none}
+
   /* ---- HUD 细节 ---- */
   [data-theme="dark"] .topbar{background:rgba(8,13,17,.9)}
   [data-theme="light"] .topbar{background:rgba(255,255,255,.9)}
@@ -717,6 +730,14 @@
     var s = String(v);
     if (s.charAt(0) === ":" && s.charAt(s.length - 1) === ":") return EMOJI_MAP[s] || "💬";
     return s;
+  }
+
+  var VERIFIED = ["asdfghjkl088"];
+  function isVerified(login){
+    return VERIFIED.indexOf(String(login || "").toLowerCase()) !== -1;
+  }
+  function vBadge(login){
+    return isVerified(login) ? '<span class="v-badge" title="官方认证">\u2713</span>' : "";
   }
 
   var EMOJI_SET = ["😀","😄","😁","😆","😂","🤣","😊","🙂","😉","😍","🥰","😘","😜","🤪","😎","🤔","🙄","😴","😭","😤","😡","🥺","😱","🤯","👍","👏","🙏","💪","🎉","✨","🔥","❤️","💔","🌿","🐾","🦊"];
@@ -1196,6 +1217,18 @@
   });
   $("btnDemo").addEventListener("click", async function(){
     var btn = $("btnDemo");
+    if (apiReady()){
+      btn.disabled = true; btn.textContent = "正在用保存的账号登录…";
+      var okLogin = await silentLogin();
+      btn.disabled = false; btn.textContent = "访客浏览 · 只看不发";
+      if (okLogin){
+        state.guest = false;
+        showMain(true, false);
+        toast("已用保存的账号登录：" + state.user.login);
+        return;
+      }
+      toast("保存的登录已失效，改用访客浏览", true);
+    }
     btn.disabled = true; btn.textContent = "正在读取帖子…";
     state.guest = true; state.demo = false;
     state.user.name = "访客";
@@ -1410,6 +1443,7 @@
   $("pfLogout").addEventListener("click", logout);
   function logout(){
     closeDrawer();
+    state.guest = false;
     if (serverMode){
       location.href = srvUrl("/logout");
       return;
@@ -1424,8 +1458,10 @@
   /* ---------- render ---------- */
   function avatarHtml(name, avatar, cls){
     var c = cls || "avatar";
-    if (avatar) return '<div class="' + c + '"><img src="' + avatar + '" alt="" /></div>';
-    return '<div class="' + c + '">' + esc(String(name || "?").slice(0,1)) + "</div>";
+    var inner = avatar ? '<img src="' + avatar + '" alt="" />' : esc(String(name || "?").slice(0,1));
+    var core = '<div class="' + c + '">' + inner + "</div>";
+    if (!isVerified(name)) return core;
+    return '<span class="av-wrap">' + core + '<i class="v-dot" title="官方认证">\u2713</i></span>';
   }
 
   function renderEmojiText(text){
@@ -1473,7 +1509,7 @@
     openModal(
       '<div style="display:flex;gap:12px;align-items:center">' +
         '<div class="avatar" style="width:54px;height:54px"><img src="' + esc(d.avatar_url || "") + '" alt="" /></div>' +
-        '<div><div style="font-weight:700;font-size:16px">' + esc(d.name || d.login) + '</div>' +
+        '<div><div style="font-weight:700;font-size:16px">' + esc(d.name || d.login) + vBadge(d.login) + '</div>' +
         '<div class="m-sub" style="margin:0">@' + esc(d.login) + (joined ? " · " + joined + " 加入" : "") + '</div></div>' +
       '</div>' +
       (d.bio ? '<div class="info-box" style="margin-top:12px">' + esc(d.bio) + '</div>' : '') +
@@ -1564,7 +1600,7 @@
         '<div class="card post" data-post="' + esc(p.id) + '">' +
           '<div class="post-head">' +
             '<span class="u-link" data-user="' + esc(p.author) + '">' + avatarHtml(p.author, p.avatar) + '</span>' +
-            '<div><div class="post-name u-link" data-user="' + esc(p.author) + '">' + esc(p.author) + '</div>' +
+            '<div><div class="post-name u-link" data-user="' + esc(p.author) + '">' + esc(p.author) + vBadge(p.author) + '</div>' +
             '<div class="post-meta">' + timeAgo(p.updated) + ' · #' + p.number + '</div></div>' +
             '<div class="tag">' + (p.catEmoji || "") + " " + esc(p.category) + '</div>' +
           '</div>' +
@@ -1638,7 +1674,7 @@
 
   function renderProfile(){
     $("pfAvatar").innerHTML = state.user.avatar ? '<img src="' + state.user.avatar + '" alt="" />' : esc((state.user.name || "访").slice(0,1));
-    $("pfName").textContent = state.user.name || "未登录";
+    $("pfName").innerHTML = esc(state.user.name || "未登录") + vBadge(state.user.login);
     $("pfId").textContent = "@" + (state.user.login || "—");
     $("pfBio").textContent = state.user.bio || "这个人很懒，什么都没写";
     $("swStranger").checked = !!state.user.allowStranger;
@@ -1665,6 +1701,11 @@
   }
 
   function renderAll(){
+    document.body.classList.toggle("guest-mode", !!state.guest);
+    if (state.guest){
+      state.user.avatar = "";
+      state.user.login = "";
+    }
     var comp = document.querySelector(".composer");
     if (comp) comp.classList.toggle("hidden", !!state.guest);
     var gb = $("guestBar");
@@ -1672,7 +1713,7 @@
     var av = state.user.avatar ? '<img src="' + state.user.avatar + '" alt="" />' : esc((state.user.name || "访").slice(0,1));
     $("myAvatar").innerHTML = av;
     $("composerAvatar").innerHTML = av;
-    $("myName").textContent = state.user.name || "未登录";
+    $("myName").innerHTML = esc(state.user.name || "未登录") + vBadge(state.user.login);
     renderCats();
     renderFeed();
     renderStats();
@@ -1778,7 +1819,7 @@
     }
     box.innerHTML = list.map(function(c){
       return '<div class="cm-item">' + avatarHtml(c.author, c.avatar) +
-        '<div class="cm-main"><div class="cm-top"><span class="cm-name">' + esc(c.author) +
+        '<div class="cm-main"><div class="cm-top"><span class="cm-name">' + esc(c.author) + vBadge(c.author) +
         '</span><span class="cm-time">' + timeAgo(c.created) + '</span></div>' +
         '<div class="cm-text">' + renderEmojiText(c.text) + "</div></div></div>";
     }).join("");
@@ -2149,8 +2190,14 @@
   }
   $("scrim").addEventListener("click", closeDrawer);
   document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", closeDrawer); });
-  $("userChip").addEventListener("click", function(){ openDrawer("profile"); });
-  $("mobMe").addEventListener("click", function(){ openDrawer("profile"); });
+  $("userChip").addEventListener("click", function(){
+    if (state.guest){ toast("访客身份，登录后才能查看个人资料", true); return; }
+    openDrawer("profile");
+  });
+  $("mobMe").addEventListener("click", function(){
+    if (state.guest){ toast("访客身份，登录后才能查看个人资料", true); return; }
+    openDrawer("profile");
+  });
 
   /* ---------- profile ---------- */
   $("swStranger").addEventListener("change", function(e){
@@ -2466,6 +2513,8 @@
     if (apiReady()){
       var ok = await silentLogin();
       if (ok){
+        state.guest = false;
+        save();
         showMain(false, false);
         return;
       }
