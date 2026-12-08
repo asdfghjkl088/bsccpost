@@ -1739,7 +1739,15 @@
           };
         }));
       }catch(e){
-        $("commentList").innerHTML = '<div class="cm-empty">读不到回复：' + esc(e.message) + "</div>";
+        $("commentList").innerHTML = '<div class="cm-empty">暂时读不到回复（' + esc(e.message) + '）<br/><br/>' +
+          '<button class="mini-btn" id="cmGoRepo" style="margin-top:0">在 GitHub 里查看这条</button></div>';
+        var goBtn = $("cmGoRepo");
+        if (goBtn){
+          goBtn.addEventListener("click", function(){
+            window.open("https://github.com/" + state.repo.owner + "/" + state.repo.name +
+              "/discussions/" + p.number, "_blank");
+          });
+        }
       }
       return;
     }
