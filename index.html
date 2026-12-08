@@ -450,6 +450,12 @@
     .post{padding:13px 13px 6px}
     .post-body{max-height:300px}
   }
+  .guest-bar{display:flex;align-items:center;gap:12px;padding:11px 14px;border-color:rgba(24,224,176,.3)}
+  .guest-bar .gb-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .guest-bar .gb-txt b{font-size:12.5px;color:var(--teal-deep);letter-spacing:.04em}
+  .guest-bar .gb-txt span{font-size:11px;color:var(--ink-3)}
+  .guest-bar .mini-btn{margin-top:0}
+
   /* ---- HUD 细节 ---- */
   [data-theme="dark"] .topbar{background:rgba(8,13,17,.9)}
   [data-theme="light"] .topbar{background:rgba(255,255,255,.9)}
@@ -483,7 +489,7 @@
     <button class="btn-primary" id="btnLogin">使用 GitHub 授权登录</button>
     <button class="btn-ghost" id="btnSignupTop">没有 GitHub 账号？先去注册</button>
     <button class="btn-ghost" id="btnUploadAuth">上传登录文件</button>
-    <button class="btn-ghost" id="btnDemo">离线预览（不登录）</button>
+    <button class="btn-ghost" id="btnDemo">访客浏览 · 只看不发</button>
     <p class="login-tip">点一下就跳 GitHub 授权页，同意后自动回到论坛并登录。<br/>也可以用之前导出的登录文件直接登录。</p>
     <div class="login-foot"><span>白程 BSCC 工作室</span><span>·</span><span>v1.0 正式版</span></div>
   </div>
@@ -532,6 +538,10 @@
           <span class="count"><span id="charCount">0</span>/4000</span>
           <button class="send" id="btnSend" disabled>发布</button>
         </div>
+      </div>
+      <div class="card guest-bar hidden" id="guestBar">
+        <div class="gb-txt"><b>访客模式</b><span>只能浏览仓库里的帖子，发帖 / 点赞 / 回复需要登录</span></div>
+        <button class="mini-btn" id="guestLogin" style="margin-top:0">去登录</button>
       </div>
       <div class="chips" id="chipRow"></div>
       <div id="postList"></div>
@@ -777,6 +787,7 @@
   }
 
   var state = load() || defaults();
+  state.guest = false;
 
   function load(){
     try{
@@ -998,6 +1009,109 @@
     return true;
   }
 
+  function buildSnapshot(){
+    return {
+      v: APP_VERSION, at: Date.now(),
+      owner: state.repo.owner, repo: state.repo.name,
+      cats: state.cats.map(function(c){ return { name: c.name, slug: c.slug, emoji: c.emoji }; }),
+      posts: state.discussions.map(function(p){
+        return { n: p.number, b: p.body, u: p.author, a: p.avatar, t: p.updated,
+                 up: p.upvotes, cm: p.comments, c: p.category, ce: p.catEmoji };
+      })
+    };
+  }
+
+  async function publishSnapshot(){
+    if (!apiReady() || state.guest || state.demo) return;
+    try{
+      var o = state.repo.owner, r = state.repo.name;
+      var base = "/repos/" + o + "/" + r + "/contents/feed.json";
+      var sha = "";
+      try{
+        var cur = await rest(base);
+        sha = (cur && cur.sha) || "";
+      }catch(e){}
+      var json = JSON.stringify(buildSnapshot());
+      var b64 = btoa(unescape(encodeURIComponent(json)));
+      var body = { message: "feed snapshot", content: b64, branch: "main" };
+      if (sha) body.sha = sha;
+      await rest(base, { method: "PUT", body: body });
+    }catch(e){}
+  }
+
+  function applySnapshot(d){
+    state.cats = (d.cats || []).map(function(c){
+      return { id: c.slug, name: c.name, slug: c.slug, emoji: emoChar(c.emoji) || "💬" };
+    });
+    state.discussions = (d.posts || []).map(function(p){
+      return {
+        id: "R" + p.n, number: p.n, title: "",
+        body: p.b || "", created: p.t, updated: p.t,
+        upvotes: p.up || 0, liked: false,
+        category: p.c || "常规", catEmoji: emoChar(p.ce) || "💬",
+        comments: p.cm || 0, author: p.u || "ghost", avatar: p.a || ""
+      };
+    });
+    state.totalPosts = state.discussions.length;
+    var cut = Date.now() - 24 * 3600 * 1000, seen = {};
+    state.discussions.forEach(function(p){
+      if (new Date(p.updated).getTime() >= cut) seen[p.author] = 1;
+    });
+    state.onlineCount = Object.keys(seen).length;
+    state.lastSync = Date.now();
+    state.demo = false;
+  }
+
+  async function guestLoad(){
+    try{
+      var res = await fetch("feed.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+      if (res.ok){
+        var d = await res.json();
+        if (d && d.posts && d.posts.length){
+          applySnapshot(d);
+          save();
+          return true;
+        }
+      }
+    }catch(e){}
+    return await guestFeed();
+  }
+
+  async function guestFeed(){
+    var url = "https://api.github.com/repos/" + state.repo.owner + "/" + state.repo.name +
+              "/discussions?per_page=40&sort=updated&direction=desc";
+    var res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
+    if (res.status === 403){
+      var rl = res.headers.get("x-ratelimit-remaining");
+      throw new Error(rl === "0" ? "GitHub 临时限流，过几分钟再试" : "没有权限读取");
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    var arr = await res.json();
+    if (!Array.isArray(arr)) throw new Error("返回格式不对");
+    var cats = {};
+    state.discussions = arr.map(function(x){
+      var cat = x.category || {};
+      if (cat.slug) cats[cat.slug] = { id: String(cat.id || cat.slug), name: cat.name || "常规", slug: cat.slug, emoji: emoChar(cat.emoji) || "💬" };
+      return {
+        id: "R" + x.number, number: x.number, title: x.title || "",
+        body: x.body || "",
+        created: x.created_at, updated: x.updated_at,
+        upvotes: (x.reactions && x.reactions.total_count) || 0, liked: false,
+        category: cat.name || "常规", catEmoji: emoChar(cat.emoji) || "💬",
+        comments: x.comments || 0,
+        author: (x.user && x.user.login) || "ghost",
+        avatar: (x.user && x.user.avatar_url) || ""
+      };
+    });
+    state.cats = Object.keys(cats).map(function(k){ return cats[k]; });
+    state.totalPosts = state.discussions.length;
+    state.onlineCount = calcOnline(arr.map(function(x){ return { updatedAt: x.updated_at, author: x.user }; }));
+    state.lastSync = Date.now();
+    state.demo = false;
+    save();
+    return true;
+  }
+
   function calcOnline(nodes){
     var cut = Date.now() - 24 * 3600 * 1000;
     var set = {};
@@ -1044,7 +1158,7 @@
     $("loginView").classList.add("hidden");
     $("mainView").classList.remove("hidden");
     $("mobileNav").classList.remove("hidden");
-    $("fabPost").classList.remove("hidden");
+    if (!state.guest) $("fabPost").classList.remove("hidden");
     renderAll();
     if (playAnim) playWelcome(first);
   }
@@ -1080,12 +1194,32 @@
     }
     openTokenModal();
   });
-  $("btnDemo").addEventListener("click", function(){
-    state.demo = true;
+  $("btnDemo").addEventListener("click", async function(){
+    var btn = $("btnDemo");
+    btn.disabled = true; btn.textContent = "正在读取帖子…";
+    state.guest = true; state.demo = false;
     state.user.name = "访客";
-    state.user.login = "guest";
-    showMain(true, true);
-    toast("离线预览，操作不会写入仓库");
+    state.user.login = "";
+    state.user.avatar = "";
+    try{
+      await guestLoad();
+      showMain(true, !localStorage.getItem("bscc_seen_v3"));
+      localStorage.setItem("bscc_seen_v3", "1");
+      toast("访客浏览 · 只能看，发布需要登录");
+    }catch(e){
+      state.discussions = []; state.cats = []; state.lastSync = Date.now();
+      showMain(false, false);
+      toast("访客读取失败：" + e.message, true);
+    }
+    btn.disabled = false; btn.textContent = "访客浏览 · 只看不发";
+  });
+  $("guestLogin").addEventListener("click", function(){
+    state.guest = false;
+    $("mainView").classList.add("hidden");
+    $("mobileNav").classList.add("hidden");
+    $("fabPost").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    window.scrollTo(0, 0);
   });
   $("btnUploadAuth").addEventListener("click", function(){ $("authPicker").click(); });
 
@@ -1496,7 +1630,7 @@
   function renderStats(){
     $("statPosts").textContent = state.demo ? state.discussions.length : (state.totalPosts != null ? state.totalPosts : state.discussions.length);
     $("statOnline").textContent = state.onlineCount || (state.demo ? 1 : 0);
-    var apiLabel = state.demo ? "离线" : (serverMode ? "服务端" : (apiReady() ? "令牌" : "未登录"));
+    var apiLabel = state.demo ? "离线" : (state.guest ? "访客只读" : (serverMode ? "服务端" : (apiReady() ? "令牌" : "未登录")));
     if (state.rate) apiLabel += " · " + state.rate.remaining + "/" + state.rate.limit;
     $("statApi").textContent = apiLabel;
     $("repoName").textContent = state.repo.owner + "/" + state.repo.name;
@@ -1531,6 +1665,10 @@
   }
 
   function renderAll(){
+    var comp = document.querySelector(".composer");
+    if (comp) comp.classList.toggle("hidden", !!state.guest);
+    var gb = $("guestBar");
+    if (gb) gb.classList.toggle("hidden", !state.guest);
     var av = state.user.avatar ? '<img src="' + state.user.avatar + '" alt="" />' : esc((state.user.name || "访").slice(0,1));
     $("myAvatar").innerHTML = av;
     $("composerAvatar").innerHTML = av;
@@ -1545,6 +1683,10 @@
   async function toggleLike(id){
     var p = state.discussions.find(function(x){ return x.id === id; });
     if (!p) return;
+    if (state.guest){
+      toast("访客只能看，登录后才能点赞", true);
+      return;
+    }
     if (!apiReady() || state.demo){
       toast("未登录仓库，点赞不会保存", true);
       return;
@@ -1557,6 +1699,7 @@
       await gql("mutation($id:ID!){" + (next ? "addReaction" : "removeReaction") +
         "(input:{subjectId:$id,content:THUMBS_UP}){reaction{content}}}", { id: id });
       save();
+      publishSnapshot();
     }catch(e){
       p.liked = !next;
       p.upvotes += next ? -1 : 1;
@@ -1577,7 +1720,30 @@
     $("commentList").innerHTML = '<div class="cm-empty"><span class="spin"></span></div>';
     openDrawer("comment");
 
-    if (!apiReady() || state.demo){
+    if (state.demo){
+      $("commentList").innerHTML = '<div class="cm-empty">预览模式没有回复数据</div>';
+      return;
+    }
+    if (state.guest){
+      try{
+        var gres = await fetch("https://api.github.com/repos/" + state.repo.owner + "/" + state.repo.name +
+          "/discussions/" + p.number + "/comments?per_page=60",
+          { headers: { "Accept": "application/vnd.github+json" } });
+        if (!gres.ok) throw new Error("HTTP " + gres.status);
+        var garr = await gres.json();
+        renderComments((garr || []).map(function(c){
+          return {
+            id: String(c.id), text: c.body, created: c.created_at,
+            author: (c.user && c.user.login) || "ghost",
+            avatar: (c.user && c.user.avatar_url) || ""
+          };
+        }));
+      }catch(e){
+        $("commentList").innerHTML = '<div class="cm-empty">读不到回复：' + esc(e.message) + "</div>";
+      }
+      return;
+    }
+    if (!apiReady()){
       $("commentList").innerHTML = '<div class="cm-empty">未登录仓库，无法加载回复</div>';
       return;
     }
@@ -1613,6 +1779,7 @@
   $("cmSend").addEventListener("click", async function(){
     var text = $("cmInput").value.trim();
     if (!text || !currentDiscussion) return;
+    if (state.guest){ toast("访客只能浏览，登录后才能回复", true); return; }
     var hit = bannedHit(text);
     if (hit){ toast("含有不当用语「" + hit + "」，请改一下再发送", true); return; }
     if (!apiReady() || state.demo){ toast("未登录仓库，无法发送", true); return; }
@@ -1627,6 +1794,7 @@
       toast("回复已发布");
       await openComments(currentDiscussion.id);
       renderFeed();
+      publishSnapshot();
     }catch(e){
       toast("发送失败：" + e.message, true);
     }
@@ -1651,6 +1819,10 @@
   input.addEventListener("input", refreshCounter);
 
   function openComposer(){
+    if (state.guest){
+      toast("访客只能看，登录后才能发帖", true);
+      return;
+    }
     if (!apiReady() && !state.demo){
       toast("还没登录，先在首页用 GitHub 登录一次", true);
       return;
@@ -1731,6 +1903,7 @@
       toast("发布成功");
       await loadFeed();
       renderAll();
+      publishSnapshot();
     }catch(e){
       toast("发布失败：" + e.message, true);
     }
@@ -2192,10 +2365,16 @@
   $("lightbox").addEventListener("click", function(){ $("lightbox").classList.remove("on"); });
   $("btnRefresh").addEventListener("click", refresh);
   async function refresh(){
-    if (!apiReady()){ toast("未登录仓库", true); return; }
     toast("正在刷新…");
     try{
-      await loadFeed(); renderAll();
+      if (state.guest){
+        await guestLoad(); renderAll();
+      } else if (apiReady()){
+        await loadFeed(); renderAll();
+      } else {
+        toast("未登录仓库", true);
+        return;
+      }
       toast("已更新 · " + state.discussions.length + " 条帖子");
     }catch(e){ toast("刷新失败：" + e.message, true); }
   }
