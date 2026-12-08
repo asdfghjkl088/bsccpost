@@ -112,7 +112,16 @@
   .attach-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .attach-item{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
   .attach-item img{width:100%;height:100%;object-fit:cover;display:block}
-  .attach-item b{position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:17px;text-align:center;font-weight:400}
+  .attach-item b{position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:17px;text-align:center;font-weight:400;z-index:2}
+  .file-tile{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;line-height:1.3;color:var(--ink-2);background:var(--card);padding:3px;text-align:center;word-break:break-all;overflow:hidden}
+  .file-tile i{font-style:normal;font-size:17px}
+  .title-input.need{animation:shake .36s ease;border-color:#e5534b !important;box-shadow:0 0 0 3px rgba(229,83,75,.14)}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}60%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+  .post-body{max-height:320px;overflow:hidden}
+  .post-body img{max-width:100%;height:auto;border-radius:10px;margin-top:8px;display:block}
+  .pic-link{display:block}
+  .u-link{cursor:pointer}
+  .u-link:hover{color:var(--teal-deep)}
 
   .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
@@ -317,7 +326,6 @@
 
     <div class="feed">
       <div class="card composer">
-        <input class="title-input" id="postTitle" maxlength="120" placeholder="标题" />
         <div class="composer-top">
           <div class="avatar" id="composerAvatar">白</div>
           <textarea id="composerInput" maxlength="4000" placeholder="写点什么…支持 Markdown、图片与表情"></textarea>
@@ -948,8 +956,67 @@
     return html;
   }
 
+  var userCardCache = {};
+
+  function shareFlag(login){
+    var posts = state.discussions.filter(function(d){ return d.author === login; });
+    for (var i = 0; i < posts.length; i++){
+      if (/<!--bscc:share=1-->/.test(posts[i].body || "")) return true;
+    }
+    return false;
+  }
+
+  async function openUserCard(login){
+    if (!login) return;
+    if (state.user && state.user.login === login){ openDrawer("profile"); return; }
+    openModal('<h2>' + esc(login) + '</h2><p class="m-sub">正在读取资料…</p>');
+    var d = userCardCache[login];
+    if (!d){
+      try{
+        var res = await fetch("https://api.github.com/users/" + encodeURIComponent(login), {
+          headers: { "Accept": "application/vnd.github+json" }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        d = await res.json();
+        userCardCache[login] = d;
+      }catch(e){
+        openModal('<h2>' + esc(login) + '</h2><p class="m-sub">读不到资料：' + esc(e.message) + '</p>' +
+          '<div class="modal-actions"><button class="btn-line" id="ucClose">关闭</button>' +
+          '<button class="btn-fill" id="ucGo">去 GitHub 主页</button></div>');
+        $("ucClose").addEventListener("click", closeModal);
+        $("ucGo").addEventListener("click", function(){ window.open("https://github.com/" + encodeURIComponent(login), "_blank"); });
+        return;
+      }
+    }
+    var joined = d.created_at ? String(d.created_at).slice(0, 10) : "";
+    var showRepo = shareFlag(login);
+    openModal(
+      '<div style="display:flex;gap:12px;align-items:center">' +
+        '<div class="avatar" style="width:54px;height:54px"><img src="' + esc(d.avatar_url || "") + '" alt="" /></div>' +
+        '<div><div style="font-weight:700;font-size:16px">' + esc(d.name || d.login) + '</div>' +
+        '<div class="m-sub" style="margin:0">@' + esc(d.login) + (joined ? " · " + joined + " 加入" : "") + '</div></div>' +
+      '</div>' +
+      (d.bio ? '<div class="info-box" style="margin-top:12px">' + esc(d.bio) + '</div>' : '') +
+      '<div class="m-sub" style="margin-top:10px">公开仓库 ' + (d.public_repos || 0) + ' 个 · 关注者 ' + (d.followers || 0) + ' 人</div>' +
+      (showRepo ? '' : '<div class="m-sub" style="margin-top:6px;font-size:11.5px">TA 没有开放仓库展示</div>') +
+      '<div class="modal-actions"><button class="btn-line" id="ucClose">关闭</button>' +
+      (showRepo ? '<button class="btn-fill" id="ucRepo">查看 TA 的仓库</button>' : '') +
+      '</div>'
+    );
+    $("ucClose").addEventListener("click", closeModal);
+    if (showRepo){
+      $("ucRepo").addEventListener("click", function(){
+        window.open("https://github.com/" + encodeURIComponent(d.login) + "?tab=repositories", "_blank");
+      });
+    }
+  }
+
   function renderBody(body){
-    var html = renderEmojiText(body || "");
+    var clean = String(body || "").replace(/<!--bscc:[^>]*-->/g, "");
+    var html = renderEmojiText(clean);
+    html = html.replace(/\[!\[([^\]]*)\]\((https?:[^)\s]+)\)\]\((https?:[^)\s]+)\)/g, function(m, alt, thumb, full){
+      return '<a class="pic-link" href="' + full + '" target="_blank" rel="noopener"><img src="' + thumb + '" alt="' + alt + '" loading="lazy" /></a>';
+    });
     html = html.replace(/!\[[^\]]*\]\((https?:[^)\s]+)\)/g, function(m, url){
       return '<img src="' + url + '" alt="" />';
     });
@@ -1016,13 +1083,12 @@
       return '' +
         '<div class="card post" data-post="' + esc(p.id) + '">' +
           '<div class="post-head">' +
-            avatarHtml(p.author, p.avatar) +
-            '<div><div class="post-name">' + esc(p.author) + '</div>' +
+            '<span class="u-link" data-user="' + esc(p.author) + '">' + avatarHtml(p.author, p.avatar) + '</span>' +
+            '<div><div class="post-name u-link" data-user="' + esc(p.author) + '">' + esc(p.author) + '</div>' +
             '<div class="post-meta">' + timeAgo(p.updated) + ' · #' + p.number + '</div></div>' +
             '<div class="tag">' + (p.catEmoji || "") + " " + esc(p.category) + '</div>' +
           '</div>' +
-          '<div class="post-title">' + esc(p.title) + '</div>' +
-          '<div class="post-body">' + renderBody(p.body.slice(0, 600)) + '</div>' +
+          '<div class="post-body">' + renderBody(p.body) + '</div>' +
           '<div class="post-acts">' +
             '<button class="act' + (p.liked ? " liked" : "") + '" data-like="' + esc(p.id) + '">♥ <span>' + p.upvotes + '</span></button>' +
             '<button class="act" data-cmt="' + esc(p.id) + '">💬 <span>' + p.comments + '</span></button>' +
@@ -1031,6 +1097,10 @@
         '</div>';
     }).join("");
 
+    box.onclick = function(e){
+      var el = e.target.closest ? e.target.closest("[data-user]") : null;
+      if (el && el.dataset.user){ openUserCard(el.dataset.user); }
+    };
     box.querySelectorAll("[data-like]").forEach(function(b){
       b.addEventListener("click", function(){ toggleLike(b.dataset.like); });
     });
@@ -1129,7 +1199,7 @@
     var p = state.discussions.find(function(x){ return x.id === id; });
     if (!p) return;
     currentDiscussion = p;
-    $("cmQuote").innerHTML = "<strong>" + esc(p.title) + "</strong>";
+    $("cmQuote").innerHTML = "<strong>" + esc(p.author) + "</strong> \u00b7 #" + p.number;
     $("cmInput").value = "";
     $("commentList").innerHTML = '<div class="cm-empty"><span class="spin"></span></div>';
     openDrawer("comment");
@@ -1192,15 +1262,20 @@
 
   /* ---------- composer ---------- */
   var input = $("composerInput");
-  var titleInput = $("postTitle");
   var attachments = [];
+
+  function autoTitle(){
+    var d = new Date();
+    var p2 = function(n){ return ("0" + n).slice(-2); };
+    return "post-" + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" +
+           p2(d.getHours()) + p2(d.getMinutes()) + "-" + randName(4);
+  }
 
   function refreshCounter(){
     $("charCount").textContent = input.value.length;
-    $("btnSend").disabled = !(input.value.trim() && titleInput.value.trim() || attachments.length);
+    $("btnSend").disabled = !(!!input.value.trim() || attachments.length > 0);
   }
   input.addEventListener("input", refreshCounter);
-  titleInput.addEventListener("input", refreshCounter);
 
   function bannedHit(text){
     var flat = text.toLowerCase().replace(/[\s\-_.·,，。!！?？~～*]/g, "");
@@ -1211,26 +1286,30 @@
   }
 
   $("btnSend").addEventListener("click", async function(){
-    var title = titleInput.value.trim();
     var body = input.value.trim();
-    if (!title && body) title = body.slice(0, 40);
-    if (!title) { toast("先写个标题", true); return; }
-    var hit = bannedHit(title + " " + body);
+    if (!body && !attachments.length){ toast("还没有写内容", true); input.focus(); return; }
+    var hit = bannedHit(body);
     if (hit){ toast("检测到不当用语，请修改后再发布", true); return; }
     if (!apiReady() || state.demo){ toast("未登录仓库，无法发布", true); return; }
 
     var btn = $("btnSend");
     btn.disabled = true; btn.textContent = "上传中";
     try{
-      var extra = "";
+      var extraParts = [];
       if (attachments.length){
-        var urls = [];
+        btn.textContent = "上传附件";
         for (var i = 0; i < attachments.length; i++){
-          var u = await uploadImage(attachments[i], i);
-          if (u) urls.push(u);
+          var it = attachments[i];
+          var up = await uploadItem(it, i);
+          if (!up) continue;
+          if (it.kind === "image"){
+            extraParts.push("[![" + (it.name || "\u56fe\u7247") + "](" + up.thumb + ")](" + up.full + ")");
+          }else{
+            extraParts.push("\ud83d\udcce [" + (it.name || "\u6587\u4ef6") + "](" + up.full + ")");
+          }
         }
-        extra = urls.map(function(u){ return "![](" + u + ")"; }).join("\n");
       }
+      var extra = extraParts.join("\n");
       var catId = $("postCategory").value;
       if (!catId){
         var general = state.cats.find(function(c){ return /general|ideas|show/i.test(c.slug); }) || state.cats[0];
@@ -1240,9 +1319,10 @@
 
       await gql("mutation($repoId:ID!,$catId:ID!,$title:String!,$body:String!){" +
         "createDiscussion(input:{repositoryId:$repoId,categoryId:$catId,title:$title,body:$body}){discussion{id number}}}",
-        { repoId: state.repoId, catId: catId, title: title, body: (body + (extra ? "\n\n" + extra : "")) });
+        { repoId: state.repoId, catId: catId, title: autoTitle(),
+          body: (emToMd(body) + (extra ? "\n\n" + extra : "") + (state.user && state.user.allowStranger ? "\n\n<!--bscc:share=1-->" : "")) });
 
-      titleInput.value = ""; input.value = "";
+      input.value = "";
       attachments = []; $("attachBox").innerHTML = ""; $("attachBox").classList.add("hidden");
       toast("发布成功");
       await loadFeed();
@@ -1254,18 +1334,55 @@
     refreshCounter();
   });
 
-  async function uploadImage(dataUrl, idx){
+  function emToMd(text){
+    return String(text || "").replace(/\[em:(\d+)\]/g, function(m, n){
+      var src = state.customEmojis[+n];
+      if (!src || src.indexOf("http") !== 0) return "";
+      return "![" + ((state.emojiNames && state.emojiNames[+n]) || "\u8868\u60c5") + "](" + src + ")";
+    });
+  }
+
+  function randName(n){
+    var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    var out = "";
+    for (var i = 0; i < n; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+  }
+  function randDir(){
+    return "assets/.c/" + randName(6) + "/" + randName(4) + "/";
+  }
+  async function putFile(path, base64){
+    var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + path, {
+      method: "PUT",
+      body: { message: "media", content: base64 }
+    });
+    return res && res.content ? (res.content.download_url || res.content.html_url) : "";
+  }
+  async function uploadItem(item, idx){
+    if (!item || !item.dataUrl || item.dataUrl.indexOf("data:") !== 0){
+      toast("附件读取失败：" + ((item && item.name) || ""), true);
+      return null;
+    }
     try{
-      var base64 = dataUrl.split(",")[1];
-      var name = "uploads/" + Date.now() + "-" + idx + ".jpg";
-      var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + name, {
-        method: "PUT",
-        body: { message: "upload image", content: base64 }
-      });
-      return res.content && res.content.download_url;
+      var dir = randDir();
+      if (item.kind === "image"){
+        var tb = (item.thumb || "").split(",")[1] || "";
+        var fb = (item.full || item.dataUrl || "").split(",")[1] || "";
+        if (!tb || !fb) throw new Error("图片数据为空");
+        var t = await putFile(dir + randName(10) + ".jpg", tb);
+        var f = await putFile(dir + randName(10) + ".jpg", fb);
+        if (!t || !f) throw new Error("仓库没有返回文件地址");
+        return { thumb: t, full: f };
+      }
+      var b64 = (item.dataUrl || "").split(",")[1] || "";
+      if (!b64) throw new Error("文件数据为空");
+      var ext = String(item.ext || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+      var u = await putFile(dir + randName(12) + "." + ext, b64);
+      if (!u) throw new Error("仓库没有返回文件地址");
+      return { full: u };
     }catch(e){
-      toast("图片上传失败：" + e.message, true);
-      return "";
+      toast("上传失败：" + (e.message || "未知错误"), true);
+      return null;
     }
   }
 
@@ -1289,19 +1406,41 @@
     });
   }
 
-  function addImage(file){
-    if (file.size > 100 * 1024 * 1024){ toast("文件超过 100 MB 上限", true); return; }
-    compressImage(file, 1600, 0.85).then(function(d){
-      attachments.push(d);
-      renderAttach();
+  function readB64(file){
+    return new Promise(function(resolve){
+      var r = new FileReader();
+      r.onload = function(e){ resolve(e.target.result); };
+      r.onerror = function(){ resolve(""); };
+      r.readAsDataURL(file);
     });
+  }
+  function addAttachment(file){
+    if (file.size > 6 * 1024 * 1024){ toast("文件超过 6 MB 上限", true); return; }
+    var isImg = /^image\//.test(file.type || "");
+    var name = file.name || (isImg ? "图片" : "文件");
+    if (isImg){
+      Promise.all([compressImage(file, 480, 0.7), compressImage(file, 1600, 0.85)]).then(function(d){
+        attachments.push({ kind: "image", name: name, thumb: d[0], full: d[1], dataUrl: d[1], ext: "jpg" });
+        renderAttach();
+      });
+    }else{
+      readB64(file).then(function(d){
+        if (!d){ toast("读取失败：" + name, true); return; }
+        var ext = (name.split(".").pop() || "bin").toLowerCase();
+        attachments.push({ kind: "file", name: name, dataUrl: d, ext: ext });
+        renderAttach();
+      });
+    }
   }
   function renderAttach(){
     var box = $("attachBox");
     if (!attachments.length){ box.classList.add("hidden"); return; }
     box.classList.remove("hidden");
-    box.innerHTML = attachments.map(function(src, i){
-      return '<div class="attach-item"><img src="' + src + '" alt="" /><b data-rm="' + i + '">×</b></div>';
+    box.innerHTML = attachments.map(function(it, i){
+      var inner = it.kind === "image"
+        ? '<img src="' + (it.thumb || it.dataUrl) + '" alt="" />'
+        : '<div class="file-tile"><i>📎</i><span>' + esc(String(it.name || "").slice(0, 26)) + '</span></div>';
+      return '<div class="attach-item" title="' + esc(it.name || "") + '">' + inner + '<b data-rm="' + i + '">×</b></div>';
     }).join("");
     box.querySelectorAll("[data-rm]").forEach(function(b){
       b.addEventListener("click", function(){
@@ -1312,7 +1451,7 @@
   }
   $("btnImage").addEventListener("click", function(){ $("filePicker").click(); });
   $("filePicker").addEventListener("change", function(e){
-    Array.prototype.forEach.call(e.target.files, addImage);
+    Array.prototype.forEach.call(e.target.files, addAttachment);
     e.target.value = "";
   });
 
@@ -1366,16 +1505,51 @@
   panel.addEventListener("click", function(e){ e.stopPropagation(); });
   document.addEventListener("click", function(){ panel.classList.add("hidden"); });
 
-  $("emojiPicker").addEventListener("change", function(e){
-    var f = e.target.files[0];
-    if (!f) return;
-    compressImage(f, 160, 0.9).then(function(d){
-      state.customEmojis.push(d);
-      activeTab = "custom"; save(); renderEmojiPanel();
-      panel.classList.remove("hidden");
-      toast("自定义表情已添加");
+  function toPng(file, maxSide){
+    return new Promise(function(resolve){
+      var reader = new FileReader();
+      reader.onload = function(e){
+        var img = new Image();
+        img.onload = function(){
+          var w = img.width, h = img.height;
+          var s = Math.min(1, maxSide / Math.max(w, h));
+          var cv = document.createElement("canvas");
+          cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL("image/png"));
+        };
+        img.onerror = function(){ resolve(e.target.result); };
+        img.src = e.target.result;
+      };
+      reader.onerror = function(){ resolve(""); };
+      reader.readAsDataURL(file);
     });
+  }
+
+  $("emojiPicker").addEventListener("change", async function(e){
+    var f = e.target.files[0];
     e.target.value = "";
+    if (!f) return;
+    if (!apiReady() || state.demo){ toast("未登录仓库，表情要先存进仓库", true); return; }
+    toast("正在上传表情…");
+    var png = await toPng(f, 160);
+    var base64 = png ? (png.split(",")[1] || "") : "";
+    if (!base64){ toast("表情读取失败", true); return; }
+    var path = "assets/.e/" + randName(6) + "/" + randName(10) + ".png";
+    try{
+      var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + path, {
+        method: "PUT",
+        body: { message: "add custom emoji", content: base64 }
+      });
+      var url = res && res.content ? (res.content.download_url || res.content.html_url) : "";
+      if (!url) throw new Error("仓库没有返回地址");
+      state.customEmojis.push(url);
+      save();
+      activeTab = "custom"; renderEmojiPanel(); panel.classList.remove("hidden");
+      toast("表情已存进仓库");
+    }catch(err){
+      toast("表情上传失败：" + (err.message || "未知错误"), true);
+    }
   });
 
   /* ---------- drawers ---------- */
