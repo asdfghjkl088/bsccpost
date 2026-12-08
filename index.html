@@ -2059,12 +2059,51 @@
   function randDir(){
     return "assets/.c/" + randName(6) + "/" + randName(4) + "/";
   }
+  var mediaReady = false;
+  function friendlyUploadError(msg){
+    var m = String(msg || "");
+    if (/not accessible|Resource not accessible|permission|403/i.test(m)){
+      return "令牌权限不足：需要在 GitHub 建令牌时勾上 public_repo（勾选后才能在你自己的账号下建媒体仓库）";
+    }
+    if (/404/i.test(m)) return "媒体仓库不存在或不可访问";
+    return m || "未知错误";
+  }
+  async function ensureMediaRepo(){
+    var login = state.user && state.user.login;
+    if (!login) throw new Error("未登录，无法上传");
+    if (mediaReady) return login;
+    try{
+      await rest("/repos/" + login + "/bscc-media", { method: "GET" });
+    }catch(e){
+      await rest("/user/repos", {
+        method: "POST",
+        body: { name: "bscc-media", private: false, auto_init: true, description: "BSCC post media storage" }
+      });
+      toast("已在你账号下建好媒体仓库 bscc-media，图片都放这里");
+    }
+    mediaReady = true;
+    return login;
+  }
   async function putFile(path, base64){
-    var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + path, {
-      method: "PUT",
-      body: { message: "media", content: base64 }
-    });
-    return res && res.content ? (res.content.download_url || res.content.html_url) : "";
+    var firstErr = null;
+    try{
+      var login = await ensureMediaRepo();
+      var res = await rest("/repos/" + login + "/bscc-media/contents/" + path, {
+        method: "PUT",
+        body: { message: "media", content: base64, branch: "main" }
+      });
+      if (res && res.content) return res.content.download_url || res.content.html_url;
+    }catch(e){ firstErr = e; }
+
+    try{
+      var res2 = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + path, {
+        method: "PUT",
+        body: { message: "media", content: base64 }
+      });
+      if (res2 && res2.content) return res2.content.download_url || res2.content.html_url;
+    }catch(e2){}
+
+    throw new Error(friendlyUploadError(firstErr && firstErr.message));
   }
   async function uploadItem(item, idx){
     if (!item || !item.dataUrl || item.dataUrl.indexOf("data:") !== 0){
@@ -2089,7 +2128,7 @@
       if (!u) throw new Error("仓库没有返回文件地址");
       return { full: u };
     }catch(e){
-      toast("上传失败：" + (e.message || "未知错误"), true);
+      toast("上传失败：" + friendlyUploadError(e.message), true);
       return null;
     }
   }
@@ -2245,11 +2284,7 @@
     if (!base64){ toast("表情读取失败", true); return; }
     var path = "assets/.e/" + randName(6) + "/" + randName(10) + ".png";
     try{
-      var res = await rest("/repos/" + state.repo.owner + "/" + state.repo.name + "/contents/" + path, {
-        method: "PUT",
-        body: { message: "add custom emoji", content: base64 }
-      });
-      var url = res && res.content ? (res.content.download_url || res.content.html_url) : "";
+      var url = await putFile(path, base64);
       if (!url) throw new Error("仓库没有返回地址");
       state.customEmojis.push(url);
       save();
