@@ -1812,7 +1812,7 @@
     if (b.dataset.mob === "refresh") refresh();
     if (b.dataset.mob === "hot"){ state.sort = "hot"; renderFeed(); }
     if (b.dataset.mob === "home"){ state.sort = "latest"; renderFeed(); }
-    if (b.dataset.mob === "post") titleInput.focus();
+    if (b.dataset.mob === "post"){ input.focus(); window.scrollTo({top:0,behavior:"smooth"}); }
   });
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape"){ closeDrawer(); closeModal(); $("lightbox").classList.remove("on"); }
